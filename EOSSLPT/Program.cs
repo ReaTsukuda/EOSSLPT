@@ -1,0 +1,216 @@
+﻿using System.Security.Cryptography;
+using System.Text;
+using CommandLine;
+using EmbedIO;
+using EOSSLPT.EO4GameData;
+using Newtonsoft.Json;
+using Renci.SshNet;
+
+namespace EOSSLPT;
+
+[Verb("save")]
+public class SaveOptions
+{
+  [Option('n', "name", Required = true)]
+  public string SaveName { get; set; }
+}
+
+[Verb("restore")]
+public class RestoreOptions
+{
+  [Option('n', "name", Required = true)]
+  public string SaveName { get; set; }
+}
+
+[Verb("make")]
+public class MakeOptions
+{
+  [Option('n', "name", Required = true)]
+  public string UpdateName { get; set; }
+}
+
+[Verb("replace")]
+public class ReplaceOptions
+{
+  [Option('n', "name", Required = true)]
+  public string UpdateName { get; set; }
+  
+  [Option('f', "file", Required = false, Default = null)]
+  public string FileOverride { get; set; }
+  
+  [Option('i', "images")]
+  public bool ProcessImages { get; set; }
+  
+  [Option('l', "local")]
+  public bool Local { get; set; }
+  
+  [Option('u', "upload")]
+  public bool Upload { get; set; }
+  
+  [Option('k', "key-passphrase", Default = "")]
+  public string KeyPassphrase { get; set; }
+}
+
+[Verb("server")]
+public class ServerOptions
+{
+  [Option('p', "port", Default = 8000)]
+  public int Port { get; set; }
+  
+  [Option('n', "name", Required = true)]
+  public string UpdateName { get; set; }
+  
+  [Option('d', "directory", Required = true)]
+  public string UpdateDirectory { get; set; }
+}
+
+public class Program
+{
+  private static string ConfigPath = "{AssemblyPath}/Resources/Config.json";
+  private static string EquipItemCompoundPath = "{AssemblyPath}/Resources/EO4GameData/equipitemcompound.tbl";
+  private static string UseItemCompoundPath = "{AssemblyPath}/Resources/EO4GameData/useitemcompound.tbl";
+  private static string UseItemPath = "{AssemblyPath}/Resources/EO4GameData/useitemtable.tbl";
+  private static string EquipItemPath = "{AssemblyPath}/Resources/EO4GameData/equipitemtable.tbl";
+  private static string DropSourcesPath = "{AssemblyPath}/Resources/DropSources.txt";
+  private static string ItemPointPath = "{AssemblyPath}/Resources/EO4GameData/itemPoint.tbl";
+
+  private static string ScpHost = "rhematic.net";
+  private static string ScpUsername = "realga";
+  private static string ScpUpdateRoot = "/var/www/rhematic/eo4_lp";
+
+  private static string BaseLocalServerUrl = "http://localhost:{0}/";
+  
+  public static Config Config { get; private set; }
+  public static Names Names { get; private set; }
+  public static Enemies Enemies { get; private set; }
+  public static EnemyGraphic EnemyGraphic { get; private set; }
+  public static UnlockTable EquipItemUnlock { get; private set; }
+  public static UnlockTable UseItemUnlock { get; private set; }
+  public static UseItemTable UseItems { get; private set; }
+  public static EquipItemTable EquipItems { get; private set; }
+  public static List<string> DropSources { get; private set; }
+  public static GatherPoints GatherPoints { get; private set; }
+  
+  static void Main(string[] args)
+  {
+    ConfigPath = Util.ApplyAssemblyPath(ConfigPath);
+    EquipItemCompoundPath = Util.ApplyAssemblyPath(EquipItemCompoundPath);
+    UseItemCompoundPath = Util.ApplyAssemblyPath(UseItemCompoundPath);
+    UseItemPath = Util.ApplyAssemblyPath(UseItemPath);
+    EquipItemPath = Util.ApplyAssemblyPath(EquipItemPath);
+    DropSourcesPath = Util.ApplyAssemblyPath(DropSourcesPath);
+    ItemPointPath = Util.ApplyAssemblyPath(ItemPointPath);
+    var configText = File.ReadAllText(ConfigPath);
+    using (var sha = SHA256.Create())
+    {
+      var jsonHash = sha.ComputeHash(Encoding.UTF8.GetBytes(configText));
+      var cachedHash = File.Exists(ConfigPath + ".sha") ? File.ReadAllBytes(ConfigPath + ".sha") : new byte[32];
+      if (Enumerable.SequenceEqual(jsonHash, cachedHash))
+      {
+        Config = new Config(Path.ChangeExtension(ConfigPath, "bin"));
+      }
+      else
+      {
+        File.WriteAllBytes(ConfigPath + ".sha", jsonHash);
+        Config = JsonConvert.DeserializeObject(configText, typeof(Config)) as Config;
+        Config.Serialize(ConfigPath);
+      }
+    }
+    Names = new Names();
+    Enemies = new Enemies();
+    EnemyGraphic = new EnemyGraphic();
+    EquipItemUnlock = new UnlockTable(EquipItemCompoundPath);
+    UseItemUnlock = new UnlockTable(UseItemCompoundPath);
+    UseItems = new UseItemTable(UseItemPath);
+    EquipItems = new EquipItemTable(EquipItemPath);
+    DropSources = File.ReadAllLines(DropSourcesPath).ToList();
+    GatherPoints = new GatherPoints(ItemPointPath);
+    // GatherPoints.WriteToFile("C:/Users/redma/Dropbox/eo4_lp/GatherPointsNew.txt");
+    Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions>(args)
+      .WithParsed<ReplaceOptions>(HandleReplace)
+      .WithParsed<MakeOptions>(CreateUpdate)
+      .WithParsed<SaveOptions>(HandleSave)
+      .WithParsed<RestoreOptions>(HandleRestore)
+      .WithParsed<ServerOptions>(RunServer);
+    Console.WriteLine("Done.");
+  }
+
+  static void CreateUpdate(MakeOptions options)
+  {
+    var pathToCreate = Path.Combine(Config.UpdateRoot, options.UpdateName);
+    if (Directory.Exists(pathToCreate))
+    {
+      Console.WriteLine($"{options.UpdateName} already exists, not doing anything.");
+      return;
+    }
+    Directory.CreateDirectory(pathToCreate);
+    Directory.CreateDirectory(Path.Combine(pathToCreate, "RawImages"));
+    File.Create(Path.Combine(pathToCreate, $"{options.UpdateName}.txt"));
+  }
+
+  static void HandleReplace(ReplaceOptions options)
+  {
+    var replacer = new Update(options);
+    if (options.Upload)
+    {
+      UploadUpdate(options.UpdateName, replacer.Headers.Directory, options.ProcessImages, options.KeyPassphrase);
+    }
+  }
+
+  static void UploadUpdate(string updateName, string updateDirectory, bool uploadImages, string keyPassphrase)
+  {
+    var privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
+    var client = new ScpClient(ScpHost, ScpUsername, privateKey);
+    client.Connect();
+    Console.WriteLine("SCP: Connected to rhematic. Uploading...");
+    client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open), $"{ScpUpdateRoot}/{updateDirectory}/index.html");
+    if (uploadImages)
+    {
+      foreach (var file in Directory.GetFiles(Path.Combine(Config.UpdateRoot, updateName, "img")))
+      {
+        client.Upload(new FileStream(file, FileMode.Open), $"{ScpUpdateRoot}/{updateDirectory}/img/{Path.GetFileName(file)}");
+      }
+    }
+    client.Disconnect();
+    Console.WriteLine("SCP: All files uploaded. Connection to rhematic closed.");
+  }
+
+  static void HandleSave(SaveOptions options)
+  {
+    var targetBackupPath = Path.Combine(Config.SaveArchiveRoot, options.SaveName);
+    if (Directory.Exists(targetBackupPath))
+    {
+      Console.WriteLine($"Save backup {options.SaveName} already exists; will not overwrite.");
+      return;
+    }
+    Directory.CreateDirectory(targetBackupPath);
+    foreach (var file in Directory.GetFiles(Config.CitraSaveLocation))
+    {
+      File.Copy(file, Path.Combine(targetBackupPath, Path.GetFileName(file)));
+    }
+  }
+
+  static void HandleRestore(RestoreOptions options)
+  {
+    var targetBackupPath = Path.Combine(Config.SaveArchiveRoot, options.SaveName);
+    foreach (var file in Directory.GetFiles(targetBackupPath))
+    {
+      File.Copy(file, Path.Combine(Config.CitraSaveLocation, Path.GetFileName(file)), true);
+    }
+  }
+
+  static void RunServer(ServerOptions options)
+  {
+    var url = string.Format(BaseLocalServerUrl, options.Port);
+    var server = new WebServer(serverOptions => serverOptions
+      .WithUrlPrefix(url)
+      .WithMode(HttpListenerMode.EmbedIO))
+      .WithStaticFolder("/" + options.UpdateDirectory, Path.Combine(Config.UpdateRoot, options.UpdateName), false)
+      .WithStaticFolder("/img", Path.Combine(Config.UpdateRoot, options.UpdateName, "img"), false)
+      .WithStaticFolder("/rimg", Path.Combine(Config.UpdateRoot, "RhematicImgMirror"), true)
+      .WithStaticFolder("/", Config.UpdateRoot, true);
+    server.Start();
+    Console.WriteLine("Local server has been started. Press any key to stop.");
+    Console.ReadKey();
+  }
+}
