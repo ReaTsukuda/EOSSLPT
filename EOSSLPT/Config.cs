@@ -155,9 +155,9 @@ public class Config
   }
 
   /// <summary>
-  /// When the config has finished deserializing, this function constructs the static placeholders. It reads from all of the placeholders
-  /// in the config, prefixes and duplicates them as necessary, and generates string-string key-value pairs for music entries. It also
-  /// replaces path variables in UpdateRoot.
+  /// When the config has finished deserializing, this function constructs the static placeholders. It reads from
+  /// all of the placeholders in the config, prefixes and duplicates them as necessary, and generates
+  /// string-string key-value pairs for music entries. It also replaces path variables in UpdateRoot.
   /// </summary>
   [OnDeserialized]
   private void OnDeserialized(StreamingContext context)

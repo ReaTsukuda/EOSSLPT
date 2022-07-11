@@ -10,7 +10,9 @@ public class Update
   public DocumentHeaders Headers;
 
   private static readonly string NextUpdateFormat = "<!-- <a href=\"../{0}\">Next Update</a><br> -->";
+  private static readonly string UncommentedNextUpdateFormat = "<a href=\"../{0}\">Next Update</a><br>";
   private static readonly string PreviousUpdateFormat = "<a href=\"../{0}\">Previous Update</a><br>";
+  private static readonly string BackToUpdateFormat = "<a href=\"../{0}\">Back to the Update</a><br>";
   private static readonly string ImageFormatRhematic = "<img src=\"img/{0}.webp\">";
   private static readonly string RhematicImageFormatRhematic = "<img src=\"../img/{0}\">";
   private static readonly string RhematicImageFormatLocal = "<img src=\"../rimg/{0}\">";
@@ -178,7 +180,9 @@ public class Update
 
   private void PrepareRhematicVersion(string path, string text, IEnumerable<string> dynamicPlaceholders, ReplaceOptions options)
   {
-    var rhematicTemplate = File.ReadAllText(Path.Combine(Program.Config.UpdateRoot, "RhematicTemplate.txt"));
+    var rhematicTemplate = Headers.Next == string.Empty && Headers.Previous == string.Empty
+      ? File.ReadAllText(Path.Combine(Program.Config.UpdateRoot, "RhematicTemplateNonStandard.txt"))
+      : File.ReadAllText(Path.Combine(Program.Config.UpdateRoot, "RhematicTemplate.txt"));
     string rhematicPath = Path.Combine(Path.GetDirectoryName(path), options.FileOverride != null ? $"{Path.GetFileNameWithoutExtension(path)}Rhematic.html" : "index.html");
     var rhematicTextBuffer = text;
     // Processing functions start.
@@ -191,13 +195,15 @@ public class Update
     rhematicTextBuffer = rhematicTextBuffer.Replace("\n", "<br>");
     HandleFormattingTagsRhematic(ref rhematicTextBuffer);
     RemoveUnncessaryBreaksRhematic(ref rhematicTextBuffer);
+    var nextUpdateFormat = Headers.UncommentNextUpdate ? UncommentedNextUpdateFormat : NextUpdateFormat; 
     // Processing functions end.
     var rhematicResult = rhematicTemplate
       .Replace("{DocumentTitle}", Headers.Title)
       .Replace("{UpdateName}", Headers.UpdateName)
       .Replace("{Contents}", rhematicTextBuffer)
-      .Replace("{NextUpdate}", string.Format(NextUpdateFormat, Headers.Next))
-      .Replace("{PreviousUpdate}", string.Format(PreviousUpdateFormat, Headers.Previous));
+      .Replace("{NextUpdate}", string.Format(nextUpdateFormat, Headers.Next))
+      .Replace("{BackToUpdate}", Headers.IsClassOverview ? string.Empty : string.Format(BackToUpdateFormat, Headers.Directory))
+      .Replace("{PreviousUpdate}", Headers.Previous == string.Empty ? string.Empty : string.Format(PreviousUpdateFormat, Headers.Previous));
     if (options.Local)
     {
       rhematicResult = rhematicResult.Replace("../img", "../rimg");
@@ -427,7 +433,7 @@ public class Update
   /// </summary>
   private string DetermineFilePath(ReplaceOptions options)
   {
-    string filename = options.FileOverride == null ? $"{options.UpdateName}.txt" : options.FileOverride;
+    string filename = null == options.FileOverride ? Path.ChangeExtension(options.UpdateName, "txt") : options.FileOverride;
     return Path.Combine(Program.Config.UpdateRoot, options.UpdateName, filename);
   }
 
@@ -442,11 +448,13 @@ public class Update
     {
       throw new InvalidDataException("You need to add headers to your update file.");
     }
-    string title = string.Empty;
-    string updateName = string.Empty;
-    string directory = string.Empty;
-    string previous = string.Empty;
-    string next = string.Empty;
+    var title = string.Empty;
+    var updateName = string.Empty;
+    var directory = string.Empty;
+    var previous = string.Empty;
+    var next = string.Empty;
+    var isClassOverview = false;
+    var uncommentNextUpdate = true;
     buffer = reader.ReadLine();
     while (buffer != "(HeadersEnd)")
     {
@@ -471,6 +479,12 @@ public class Update
         case "Next":
           next = value;
           break;
+        case "IsClassOverview":
+          isClassOverview = bool.Parse(value);
+          break;
+        case "UncommentNextUpdate":
+          uncommentNextUpdate = bool.Parse(value);
+          break;
         default:
           throw new InvalidDataException($"Unknown update header: {configToken}");
       }
@@ -482,7 +496,9 @@ public class Update
       UpdateName = updateName,
       Directory = directory,
       Previous = previous,
-      Next = next
+      Next = next,
+      IsClassOverview = isClassOverview,
+      UncommentNextUpdate = uncommentNextUpdate
     };
   }
 
@@ -588,5 +604,16 @@ public class Update
     /// The name of the update that will come after this one.
     /// </summary>
     public string Next { get; init; } = "noNext";
+
+    /// <summary>
+    /// Whether or not this update is a class overview, which disables the next and previous update links.
+    /// </summary>
+    public bool IsClassOverview { get; init; } = false;
+
+    /// <summary>
+    /// Whether or not the Next Update link should be commented out. Use for the most recent update, when there's
+    /// nothing to link to.
+    /// </summary>
+    public bool UncommentNextUpdate { get; init; } = true;
   }
 }

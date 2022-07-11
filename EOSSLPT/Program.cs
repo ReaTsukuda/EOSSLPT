@@ -64,6 +64,13 @@ public class ServerOptions
   public string UpdateDirectory { get; set; }
 }
 
+[Verb("scene")]
+public class SceneOptions
+{
+  [Option('n', "number", Default = -1)]
+  public int NumberOfCharacters { get; set; }
+}
+
 public class Program
 {
   private static string ConfigPath = "{AssemblyPath}/Resources/Config.json";
@@ -126,12 +133,13 @@ public class Program
     DropSources = File.ReadAllLines(DropSourcesPath).ToList();
     GatherPoints = new GatherPoints(ItemPointPath);
     // GatherPoints.WriteToFile("C:/Users/redma/Dropbox/eo4_lp/GatherPointsNew.txt");
-    Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions>(args)
+    Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)
       .WithParsed<MakeOptions>(CreateUpdate)
       .WithParsed<SaveOptions>(HandleSave)
       .WithParsed<RestoreOptions>(HandleRestore)
-      .WithParsed<ServerOptions>(RunServer);
+      .WithParsed<ServerOptions>(RunServer)
+      .WithParsed<SceneOptions>(HandleScene);
     Console.WriteLine("Done.");
   }
 
@@ -212,5 +220,22 @@ public class Program
     server.Start();
     Console.WriteLine("Local server has been started. Press any key to stop.");
     Console.ReadKey();
+  }
+
+  static void HandleScene(SceneOptions options)
+  {
+    var rng = new Random();
+    var allCharacters = new List<string>() { "Shelly", "Merula", "Ace", "Harper", "Eine", "Xiaohu", "Marlin", "Ray", "Naijou", "Waylon" };
+    var selectedCharacters = new List<string>();
+    var numberOfCharacters = options.NumberOfCharacters is >= 2 and <= 4
+      ? options.NumberOfCharacters
+      : rng.Next(2, 4);
+    for (int idx = 0; idx < numberOfCharacters; idx += 1)
+    {
+      var characterIndex = rng.Next(0, allCharacters.Count);
+      selectedCharacters.Add(allCharacters[characterIndex]);
+      allCharacters.RemoveAt(characterIndex);
+    }
+    Console.WriteLine(string.Join(", ", selectedCharacters));
   }
 }
