@@ -1,10 +1,10 @@
 ﻿using System.Text;
 using OriginTablets.Types;
-namespace EOSSLPT.EO4GameData;
+namespace EOSSLPT.EO5GameData;
 
 public class EnemyGraphic : List<string>
 {
-  private static readonly string TablePath = "{AssemblyPath}/Resources/EO4GameData/enemygraphic.tbl";
+  private static readonly string TablePath = "{AssemblyPath}/Resources/EO5GameData/enemygraphic.tbl";
 
   public EnemyGraphic()
   {
@@ -18,7 +18,7 @@ public class EnemyGraphic : List<string>
       }
       Add(builder.ToString());
       builder.Clear();
-      reader.ReadBytes(0x7E);
+      reader.ReadBytes(0x82);
     }
   }
 }

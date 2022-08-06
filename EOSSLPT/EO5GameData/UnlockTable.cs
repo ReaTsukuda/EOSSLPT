@@ -1,4 +1,4 @@
-﻿namespace EOSSLPT.EO4GameData;
+﻿namespace EOSSLPT.EO5GameData;
 
 public class UnlockTable : List<UnlockTable.Entry>
 {

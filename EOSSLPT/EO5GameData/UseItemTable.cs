@@ -1,4 +1,4 @@
-﻿namespace EOSSLPT.EO4GameData;
+﻿namespace EOSSLPT.EO5GameData;
 
 public class UseItemTable : List<UseItemTable.Entry>
 {
@@ -42,7 +42,7 @@ public class UseItemTable : List<UseItemTable.Entry>
 
     public override string ToString()
     {
-      var iconType = BagIcon ? "Bag" : "Potion";
+      var iconType = BagIcon ? "Material" : "Consumable";
       var gold = Gold ? "Gold" : string.Empty;
       return $"[Eq{iconType}{gold}] (b){Program.Names.UseItem[Id]}(/b)";
     }

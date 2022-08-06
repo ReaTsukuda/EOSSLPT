@@ -80,17 +80,6 @@ public class Config
   /// The prefix for equipment icons.
   /// </summary>
   private static readonly string ItemPrefix = "Eq";
-  
-  /// <summary>
-  /// Forge icons. Prefixed with "Forge".
-  /// </summary>
-  [JsonProperty]
-  private Dictionary<string, string> ForgeIcons { get; init; }
-
-  /// <summary>
-  /// The prefix for forge icons.
-  /// </summary>
-  private static readonly string ForgePrefix = "Fr";
 
   /// <summary>
   /// Music. No alterations made to names.
@@ -123,7 +112,6 @@ public class Config
     DamageIcons = DeserializeDictionary(reader);
     DisableIcons = DeserializeDictionary(reader);
     ItemIcons = DeserializeDictionary(reader);
-    ForgeIcons = DeserializeDictionary(reader);
     Music = new Dictionary<string, MusicEntry>();
     var musicCount = reader.ReadInt32();
     for (int i = 0; i < musicCount; i += 1)
@@ -171,7 +159,6 @@ public class Config
     AddEntries(DamageIcons, DamagePrefix);
     AddEntries(DisableIcons, DisablePrefix);
     AddEntries(ItemIcons, ItemPrefix);
-    AddEntries(ForgeIcons, ForgePrefix);
     AddMusicEntries();
   }
 
@@ -233,7 +220,6 @@ public class Config
     SerializeDictionary(writer, DamageIcons);
     SerializeDictionary(writer, DisableIcons);
     SerializeDictionary(writer, ItemIcons);
-    SerializeDictionary(writer, ForgeIcons);
     writer.Write(Music.Count);
     foreach (var entry in Music)
     {

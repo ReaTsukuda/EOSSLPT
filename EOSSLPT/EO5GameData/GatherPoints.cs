@@ -1,7 +1,7 @@
 ﻿using System.Text;
 using Microsoft.CodeAnalysis;
 
-namespace EOSSLPT.EO4GameData;
+namespace EOSSLPT.EO5GameData;
 
 public class GatherPoints : List<GatherPoints.Entry>
 {
@@ -297,7 +297,6 @@ public class GatherPoints : List<GatherPoints.Entry>
         {
           ItemSets.Add(setCandidate);
         }
-
         if (i < 3)
         {
           reader.ReadInt32(); // Always 0;
@@ -315,7 +314,7 @@ public class GatherPoints : List<GatherPoints.Entry>
 
       public ItemSet(BinaryReader reader)
       {
-        reader.ReadInt32(); // Always 0x18;
+        reader.ReadInt32(); // Always 0x18
         TrueFlag = reader.ReadInt16();
         FalseFlag = reader.ReadInt16();
         Item1Chance = reader.ReadInt32();

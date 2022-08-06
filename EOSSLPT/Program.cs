@@ -2,7 +2,7 @@
 using System.Text;
 using CommandLine;
 using EmbedIO;
-using EOSSLPT.EO4GameData;
+using EOSSLPT.EO5GameData;
 using Newtonsoft.Json;
 using Renci.SshNet;
 
@@ -74,16 +74,16 @@ public class SceneOptions
 public class Program
 {
   private static string ConfigPath = "{AssemblyPath}/Resources/Config.json";
-  private static string EquipItemCompoundPath = "{AssemblyPath}/Resources/EO4GameData/equipitemcompound.tbl";
-  private static string UseItemCompoundPath = "{AssemblyPath}/Resources/EO4GameData/useitemcompound.tbl";
-  private static string UseItemPath = "{AssemblyPath}/Resources/EO4GameData/useitemtable.tbl";
-  private static string EquipItemPath = "{AssemblyPath}/Resources/EO4GameData/equipitemtable.tbl";
+  private static string EquipItemCompoundPath = "{AssemblyPath}/Resources/EO5GameData/equipitemcompound.tbl";
+  private static string UseItemCompoundPath = "{AssemblyPath}/Resources/EO5GameData/useitemcompound.tbl";
+  private static string UseItemPath = "{AssemblyPath}/Resources/EO5GameData/useitemtable.tbl";
+  private static string EquipItemPath = "{AssemblyPath}/Resources/EO5GameData/equipitemtable.tbl";
   private static string DropSourcesPath = "{AssemblyPath}/Resources/DropSources.txt";
-  private static string ItemPointPath = "{AssemblyPath}/Resources/EO4GameData/itemPoint.tbl";
+  private static string ItemPointPath = "{AssemblyPath}/Resources/EO5GameData/itemPoint.tbl";
 
   private static string ScpHost = "rhematic.net";
   private static string ScpUsername = "realga";
-  private static string ScpUpdateRoot = "/var/www/rhematic/eo4_lp";
+  private static string ScpUpdateRoot = "/var/www/rhematic/eo5_redux";
 
   private static string BaseLocalServerUrl = "http://localhost:{0}/";
   
@@ -131,7 +131,7 @@ public class Program
     UseItems = new UseItemTable(UseItemPath);
     EquipItems = new EquipItemTable(EquipItemPath);
     DropSources = File.ReadAllLines(DropSourcesPath).ToList();
-    GatherPoints = new GatherPoints(ItemPointPath);
+    // GatherPoints = new GatherPoints(ItemPointPath);
     // GatherPoints.WriteToFile("C:/Users/redma/Dropbox/eo4_lp/GatherPointsNew.txt");
     Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)

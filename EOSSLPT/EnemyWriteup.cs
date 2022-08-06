@@ -1,5 +1,5 @@
 ﻿using System.Text;
-using EOSSLPT.EO4GameData;
+using EOSSLPT.EO5GameData;
 namespace EOSSLPT;
 
 public class EnemyWriteup
@@ -32,11 +32,13 @@ public class EnemyWriteup
       .Replace("{Level}", components.Data.Level.ToString())
       .Replace("{Hp}", components.Data.Hp.ToString())
       .Replace("{Str}", components.Data.Str.ToString())
-      .Replace("{Tec}", components.Data.Tec.ToString())
+      .Replace("{Int}", components.Data.Int.ToString())
       .Replace("{Vit}", components.Data.Vit.ToString())
+      .Replace("{Wis}", components.Data.Wis.ToString())
       .Replace("{Agi}", components.Data.Agi.ToString())
       .Replace("{Luc}", components.Data.Luc.ToString())
-      .Replace("{Is}", (components.Data.Tec + components.Data.Luc * 2).ToString())
+      .Replace("{Nds}", (components.Data.Luc * 3).ToString())
+      .Replace("{Ads}", (components.Data.Int * 2 + components.Data.Luc).ToString())
       .Replace("{Exp}", components.Data.Exp.ToString())
       .Replace("{Cut}", components.Data.Cut.ToString())
       .Replace("{Stab}", components.Data.Stab.ToString())
@@ -82,14 +84,15 @@ public class EnemyWriteup
     return numberOfInstances == 1;
   }
 
-  static bool NeedSpecialSection(EnemyData data, bool bansheeDodge, bool fallenOne)
+  static bool NeedSpecialSection(EnemyData data, bool dryad, bool starDevourer, bool zombieDragon)
   {
-    return data.StartsBattleAsleep 
-      || data.BindAccumulativeResistanceDisabled 
-      || data.EndsBattleWhenKilled 
-      || bansheeDodge
-      || data.Almighty != 100
-      || fallenOne;
+    return data.StartsBattleAsleep
+      || data.BindAccumulativeResistanceDisabled
+      || data.EndsBattleWhenKilled
+      || dryad
+      || starDevourer
+      || zombieDragon
+      || data.Almighty != 100;
   }
 
   static bool NeedSkillSection(List<string> skillSimpleText, List<string> skillCompleteText)
@@ -126,7 +129,7 @@ public class EnemyWriteup
     var aiTemplate = File.ReadAllText(Util.ApplyAssemblyPath(AiTemplatePath));
     var dropTemplate = File.ReadAllText(Util.ApplyAssemblyPath(DropTemplatePath));
     var specialTemplate = File.ReadAllText(Util.ApplyAssemblyPath(SpecialTemplatePath));
-    var componentName = $"{components.Name}_{components.Id}.txt";
+    var componentName = $"{components.Name}.txt";
     var skillSimplePath = Path.Combine(
       SkillSimpleBasePath.Replace("{Sslpt}", Program.Config.SslptDataRoot),
       componentName);
@@ -141,13 +144,14 @@ public class EnemyWriteup
       componentName);
     var skillSimple = File.ReadAllLines(skillSimplePath).ToList();
     var skillComplete = File.ReadAllLines(skillCompletePath).ToList();
-    var bansheeDodge = skillSimple.Any(skill => skill.Contains("Banshee Dodge"));
     var aiSimple = File.ReadAllLines(aiSimplePath).ToList();
     var aiComplete = File.ReadAllLines(aiCompletePath).ToList();
-    var isFallenOne = enemyName.Contains("Fallen One");
-    if (NeedSpecialSection(components.Data, bansheeDodge, isFallenOne))
+    var isDryad = enemyName.Contains("Dryad");
+    var isStarDevourer = enemyName.Contains("Star Devourer");
+    var isZombieDragon = false;
+    if (NeedSpecialSection(components.Data, isDryad, isStarDevourer, isZombieDragon))
     {
-      AddSpecialSectionRhematic(specialTemplate, components.Data,  bansheeDodge, isFallenOne, ref buffer);
+      AddSpecialSectionRhematic(specialTemplate, components.Data, isDryad, isStarDevourer, isZombieDragon, ref buffer);
     }
     else
     {
@@ -180,16 +184,36 @@ public class EnemyWriteup
     ReplaceStandardComponents(components, ref buffer);
     return buffer;
   }
-  static void AddSpecialSectionRhematic(string template, EnemyData data, bool bansheeDodge, bool fallenOne, ref string text)
+  static void AddSpecialSectionRhematic(string template, EnemyData data, bool dryad, bool starDevourer, bool zombieDragon, ref string text)
   {
     var builder = new StringBuilder();
     var result = template;
     if (data.Almighty != 100) { builder.Append($"<li>This enemy has a {data.Almighty}% vulnerability to almighty damage.</li>"); };
-    if (bansheeDodge) { builder.Append("<li>This enemy has an extra 50% evasion, on top of their natural evasion.</li>"); }
-    if (data.StartsBattleAsleep) { builder.Append("<li>Starts the battle asleep.</li>"); }
-    if (data.BindAccumulativeResistanceDisabled) { builder.Append("<li>This enemy does not build accumulative resistance to binds.</li>"); }
     if (data.EndsBattleWhenKilled) { builder.Append("<li>When this enemy is killed, the battle ends, even if other enemies are still alive.</li>"); }
-    if (fallenOne) { builder.Append("<li>Head binds last a minimum of five turns on this enemy.</li><li>Arm and leg binds last a minimum of four turns on this enemy.</li>"); }
+    if (dryad || starDevourer) { builder.Append("<li>This enemy limits the duration of certain disables.</li>"); }
+    if (dryad)
+    {
+      builder.Append("<ul>");
+      builder.Append("<li>[DsBlind] Blind: 4 turns</li>");
+      builder.Append("<li>[DsParalysis] Paralysis: 4 turns</li>");
+      builder.Append("<li>[DsPanic] Panic: 3 turns</li>");
+      builder.Append("<li>[DsPetrify] Petrification: 4 turns</li>");
+      builder.Append("<li>[DsHead] Head Bind: 4 turns</li>");
+      builder.Append("<li>[DsArm] Arm Bind: 4 turns</li>");
+      builder.Append("<li>[DsLeg] Leg Bind: 4 turns</li>");
+      builder.Append("</ul>");
+    }
+    else if (starDevourer)
+    {
+      builder.Append("<ul>");
+      builder.Append("<li>[DsBlind] Blind: 4 turns</li>");
+      builder.Append("<li>[DsParalysis] Paralysis: 4 turns</li>");
+      builder.Append("<li>[DsPetrify] Petrification: 3 turns</li>");
+      builder.Append("<li>[DsHead] Head Bind: 3 turns</li>");
+      builder.Append("<li>[DsArm] Arm Bind: 3 turns</li>");
+      builder.Append("<li>[DsLeg] Leg Bind: 3 turns</li>");
+      builder.Append("</ul>");
+    }
     result = result.Replace("{Special}", builder.ToString());
     text = text.Replace("{Special}", result);
   }

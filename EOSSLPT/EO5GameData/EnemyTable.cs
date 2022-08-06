@@ -1,8 +1,8 @@
-﻿namespace EOSSLPT.EO4GameData;
+﻿namespace EOSSLPT.EO5GameData;
 
 public class Enemies : List<EnemyData>
 {
-  private static readonly string TablePath = "{AssemblyPath}/Resources/EO4GameData/enemydata.tbl";
+  private static readonly string TablePath = "{AssemblyPath}/Resources/EO5GameData/enemydata.tbl";
   
   public Enemies()
   {

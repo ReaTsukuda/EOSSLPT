@@ -1,4 +1,4 @@
-﻿namespace EOSSLPT.EO4GameData;
+﻿namespace EOSSLPT.EO5GameData;
 
 public class EnemyData
 {
@@ -18,8 +18,8 @@ public class EnemyData
   public int Vit { get; }
   public int Agi { get; }
   public int Luc { get; }
-  public int Tec { get; }
-  // WIS omitted.
+  public int Int { get; }
+  public int Wis { get; }
   private int AttackType { get; }
   private int BaseAccuracy { get; }
   public int Cut { get; }
@@ -69,8 +69,8 @@ public class EnemyData
     Vit = reader.ReadUInt16();
     Agi = reader.ReadUInt16();
     Luc = reader.ReadUInt16();
-    Tec = reader.ReadUInt16();
-    reader.ReadUInt16();
+    Int = reader.ReadUInt16();
+    Wis = reader.ReadUInt16();
     AttackType = reader.ReadUInt16();
     BaseAccuracy = reader.ReadUInt16();
     Cut = reader.ReadUInt16();
@@ -93,13 +93,19 @@ public class EnemyData
     Arms = reader.ReadUInt16();
     Legs = reader.ReadUInt16();
     Almighty = reader.ReadUInt16();
-    for (int i = 0; i < 3; i += 1)
+    reader.ReadUInt16(); // Fear
+    for (int i = 0; i < 2; i += 1)
     {
-      var dropCandidate = new Drop(reader);
+      var dropCandidate = new Drop(reader, false);
       if (dropCandidate.UseItemId >= 0)
       {
         Drops.Add(dropCandidate);
       }
+    }
+    var drop3Candidate = new Drop(reader, true);
+    if (drop3Candidate.UseItemId >= 0)
+    {
+      Drops.Add(drop3Candidate);
     }
     reader.ReadUInt16();
   }
@@ -108,14 +114,15 @@ public class EnemyData
   {
     public int UseItemId { get; }
     public int Chance { get; }
-    private int ConditionBitfield;
+    private uint ConditionBitfield;
     public bool IsConditional => ConditionBitfield != 0;
     public string DropCondition => DropConditionStrings[ConditionBitfield];
 
-    private static readonly Dictionary<int, string> DropConditionStrings = new()
+    private static readonly Dictionary<uint, string> DropConditionStrings = new()
     {
       { 0x0400, "Obtained by killing the enemy with (u)non-elemental damage(/u)." },
       { 0x0800, "Obtained by killing the enemy with (u)cut damage(/u)." },
+      { 0x0A00, "Obtained by killing the enemy with (u)stab damage(/u)." },
       { 0x0C00, "Obtained by killing the enemy with (u)bash damage(/u)." },
       { 0x0E00, "Obtained by killing the enemy with (u)fire damage(/u)." },
       { 0x1000, "Obtained by killing the enemy with (u)ice damage(/u)." },
@@ -123,23 +130,30 @@ public class EnemyData
       { 0x1400, "Obtained by killing the enemy while they are (u)afflicted with poison(/u)." },
       { 0x1600, "Obtained by killing the enemy with (u)poison damage(/u)." },
       { 0x1800, "Obtained by killing the enemy while they are (u)afflicted with paralysis(/u)." },
+      { 0x1A00, "Obtained by killing the enemy while they are (u)afflicted with blind(/u)." },
       { 0x1C00, "Obtained by killing the enemy while they are (u)afflicted with panic(/u)." },
       { 0x2000, "Obtained by killing the enemy with (u)curse damage(/u)." },
       { 0x2200, "Obtained by killing the enemy while they are (u)afflicted with sleep(/u)." },
-      { 0x2600, "Obtained by (u)petrifying(/u) the enemy." },
+      { 0x2600, "Obtained by killing the enemy while they are (u)afflicted with petrification(/u)." },
       { 0x2800, "Obtained by (u)instantly killing(/u) the enemy." },
       { 0x2A00, "Obtained by killing the enemy while their (u)head is bound(/u)." },
       { 0x2C00, "Obtained by killing the enemy while their (u)arms are bound(/u)." },
       { 0x2E00, "Obtained by killing the enemy while their (u)legs are bound(/u)." },
+      { 0x3000, "Obtained by killing the enemy while they are (u)fully bound(/u)." },
       { 0x3201, "Obtained by killing the enemy (u)on the first turn(/u)." },
+      { 0x3205, "Obtained by killing the enemy (u)within the first five turns(/u)." },
       { 0x3C00, "Obtained if the conditional drop was not obtained." },
+      { 0x5000, "Obtained by killing the enemy (u)with physical damage(/u)." },
+      { 0x5200, "Obtained by killing the enemy with (u)elemental damage(/u)." },
+      { 0x5400, "Obtained by killing the enemy while (u)any of their body parts are bound(/u)." },
+      { 0x5600, "Obtained if Zombie Dragon kills itself with (u)Explosion(/u)." },
     };
 
-    public Drop(BinaryReader reader)
+    public Drop(BinaryReader reader, bool longDrop3Condition)
     {
       UseItemId = reader.ReadUInt16() - UseItemOffset;
       Chance = reader.ReadUInt16();
-      ConditionBitfield = reader.ReadUInt16();
+      ConditionBitfield = longDrop3Condition ? reader.ReadUInt32() : reader.ReadUInt16();
     }
   }
 }

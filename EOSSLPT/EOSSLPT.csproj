@@ -10,11 +10,11 @@
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-      <OutputPath>C:\Users\redma\Dropbox\eo4_lp\SSLPT\Debug\</OutputPath>
+      <OutputPath>C:\Users\redma\Dropbox\EO5\SSLPT\Debug\</OutputPath>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
-      <OutputPath>C:\Users\redma\Dropbox\eo4_lp\SSLPT\</OutputPath>
+      <OutputPath>C:\Users\redma\Dropbox\EO5\SSLPT\</OutputPath>
     </PropertyGroup>
 
     <ItemGroup>
@@ -27,14 +27,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\Config.json">
-        <Link>Resources\Config.json</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\AiTemplateRhematic.txt">
-        <Link>Resources\AiTemplateRhematic.txt</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
       <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\DataTables\enemydata.tbl">
         <Link>Resources\EO4GameData\enemydata.tbl</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -61,22 +53,6 @@
       </Content>
       <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\DataTables\useitemtable.tbl">
         <Link>Resources\EO4GameData\useitemtable.tbl</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\DropSources.txt">
-        <Link>Resources\DropSources.txt</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\DropTemplateRhematic.txt">
-        <Link>Resources\DropTemplateRhematic.txt</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\EnemyTemplateBbcode.txt">
-        <Link>Resources\EnemyTemplateBbcode.txt</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\EnemyTemplateRhematic.txt">
-        <Link>Resources\EnemyTemplateRhematic.txt</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
       <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\NameTables\enemynametable.tbl">
@@ -107,11 +83,39 @@
         <Link>Resources\EO4GameData\useitemnametableplural.tbl</Link>
         <CopyToOutputDirectory>Always</CopyToOutputDirectory>
       </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\SkillTemplateRhematic.txt">
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\Config.json">
+        <Link>Resources\Config.json</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\AiTemplateRhematic.txt">
+        <Link>Resources\AiTemplateRhematic.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\DropSources.txt">
+        <Link>Resources\DropSources.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\DropTemplateRhematic.txt">
+        <Link>Resources\DropTemplateRhematic.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\EnemyTemplateBbcode.txt">
+        <Link>Resources\EnemyTemplateBbcode.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\EnemyTemplateRhematic.txt">
+        <Link>Resources\EnemyTemplateRhematic.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\GatherTemplateRhematic.txt">
+        <Link>Resources\GatherTemplateRhematic.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\SkillTemplateRhematic.txt">
         <Link>Resources\SkillTemplateRhematic.txt</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
-      <Content Include="..\..\..\Users\redma\Dropbox\eo4_lp\SSLPTResources\SpecialTemplateRhematic.txt">
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\SpecialTemplateRhematic.txt">
         <Link>Resources\SpecialTemplateRhematic.txt</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
@@ -121,6 +125,52 @@
       <Reference Include="NOriginTablets, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
         <HintPath>..\..\NOriginTablets\Debug\bin\Debug\net6.0\NOriginTablets.dll</HintPath>
       </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Resources\EO5GameData" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="Resources\EO5GameData\ENEMYDATA.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\ENEMYGRAPHIC.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\ENEMYNAMETABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\ENEMYSKILLNAMETABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\EQUIPITEMNAMETABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\EQUIPITEMTABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\ITEMPOINT.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\PLAYERSKILLNAMETABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\USEITEMNAMETABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\USEITEMTABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\USEITEMNAMETABLEPLURAL.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\EQUIPITEMCOMPOUND.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\USEITEMCOMPOUND.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
     </ItemGroup>
 
 </Project>
