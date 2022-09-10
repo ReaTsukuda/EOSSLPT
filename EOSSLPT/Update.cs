@@ -80,7 +80,7 @@ public class Update
     PrepareRhematicVersion(path, contents, dynamicPlaceholders, options);
     if (options.ProcessImages)
     {
-      PrepareImageProcessing(Path.GetDirectoryName(path), requestedImages);
+      PrepareImageProcessing(Path.GetDirectoryName(path), requestedImages, options.AllImages);
       Processor.Process();
     }
   }
@@ -502,7 +502,7 @@ public class Update
     };
   }
 
-  private void PrepareImageProcessing(string updatePath, Dictionary<string, ImageTypes> requestedImages)
+  private void PrepareImageProcessing(string updatePath, Dictionary<string, ImageTypes> requestedImages, bool allImages)
   {
     var rawImages = Directory.GetFiles(Path.Combine(updatePath, "RawImages"));
     var destDirectory = Path.Combine(updatePath, "img");
@@ -574,7 +574,10 @@ public class Update
           };
           break;
       }
-      Processor.AddRequest(request);
+      if (File.Exists(request.DestinationImagePath) == false || allImages)
+      {
+        Processor.AddRequest(request);
+      }
     }
   }
 

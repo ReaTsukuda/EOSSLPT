@@ -41,6 +41,9 @@ public class ReplaceOptions
   [Option('i', "images")]
   public bool ProcessImages { get; set; }
   
+  [Option('a', "allImages")]
+  public bool AllImages { get; set; }
+  
   [Option('l', "local")]
   public bool Local { get; set; }
   
