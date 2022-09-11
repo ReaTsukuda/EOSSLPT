@@ -47,10 +47,7 @@ public class ReplaceOptions
   [Option('l', "local")]
   public bool Local { get; set; }
   
-  [Option('u', "upload")]
-  public bool Upload { get; set; }
-  
-  [Option('k', "key-passphrase", Default = "")]
+  [Option('u', "upload", Default = "")]
   public string KeyPassphrase { get; set; }
 }
 
@@ -162,7 +159,7 @@ public class Program
   static void HandleReplace(ReplaceOptions options)
   {
     var replacer = new Update(options);
-    if (options.Upload)
+    if (string.IsNullOrEmpty(options.KeyPassphrase) == false)
     {
       UploadUpdate(replacer.ProcessedImages, options.UpdateName, replacer.Headers.Directory, options.ProcessImages, options.KeyPassphrase);
     }
