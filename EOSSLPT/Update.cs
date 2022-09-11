@@ -8,6 +8,7 @@ public class Update
 {
   private readonly ImageProcessor Processor = new();
   public DocumentHeaders Headers;
+  public List<string> ProcessedImages = new();
 
   private static readonly string NextUpdateFormat = "<!-- <a href=\"../{0}\">Next Update</a><br> -->";
   private static readonly string UncommentedNextUpdateFormat = "<a href=\"../{0}\">Next Update</a><br>";
@@ -575,6 +576,7 @@ public class Update
       if (File.Exists(request.DestinationImagePath) == false || allImages)
       {
         Processor.AddRequest(request);
+        ProcessedImages.Add(request.DestinationImagePath);
       }
     }
   }

@@ -164,11 +164,11 @@ public class Program
     var replacer = new Update(options);
     if (options.Upload)
     {
-      UploadUpdate(options.UpdateName, replacer.Headers.Directory, options.ProcessImages, options.KeyPassphrase);
+      UploadUpdate(replacer.ProcessedImages, options.UpdateName, replacer.Headers.Directory, options.ProcessImages, options.KeyPassphrase);
     }
   }
 
-  static void UploadUpdate(string updateName, string updateDirectory, bool uploadImages, string keyPassphrase)
+  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, bool uploadImages, string keyPassphrase)
   {
     var privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
     var client = new ScpClient(ScpHost, ScpUsername, privateKey);
@@ -177,7 +177,7 @@ public class Program
     client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open), $"{ScpUpdateRoot}/{updateDirectory}/index.html");
     if (uploadImages)
     {
-      foreach (var file in Directory.GetFiles(Path.Combine(Config.UpdateRoot, updateName, "img")))
+      foreach (var file in imagesToUpload)
       {
         client.Upload(new FileStream(file, FileMode.Open), $"{ScpUpdateRoot}/{updateDirectory}/img/{Path.GetFileName(file)}");
       }
