@@ -38,7 +38,7 @@ public class ReplaceOptions
   [Option('f', "file", Required = false, Default = null)]
   public string FileOverride { get; set; }
   
-  [Option('i', "images")]
+  [Option('i', "images", Default = true)]
   public bool ProcessImages { get; set; }
   
   [Option('a', "allImages")]
