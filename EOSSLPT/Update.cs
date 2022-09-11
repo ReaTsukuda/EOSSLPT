@@ -1,13 +1,14 @@
 ﻿using System.Reflection.Metadata;
 using System.Text;
 using System.Text.RegularExpressions;
-using EOSSLPT.EO4GameData;
+using EOSSLPT.EO2UGameData;
 namespace EOSSLPT;
 
 public class Update
 {
   private readonly ImageProcessor Processor = new();
   public DocumentHeaders Headers;
+  public List<string> ProcessedImages = new();
 
   private static readonly string NextUpdateFormat = "<!-- <a href=\"../{0}\">Next Update</a><br> -->";
   private static readonly string UncommentedNextUpdateFormat = "<a href=\"../{0}\">Next Update</a><br>";
@@ -17,7 +18,7 @@ public class Update
   private static readonly string RhematicImageFormatRhematic = "<img src=\"../img/{0}\">";
   private static readonly string RhematicImageFormatLocal = "<img src=\"../rimg/{0}\">";
 
-  private string DynamicPlaceholderRegex = @"\[[a-z]l?[a-z|A-Z|0-9| |'|\.|/|-]*\]";
+  private string DynamicPlaceholderRegex = @"\[[a-z]l?[a-z|A-Z|0-9| |'|\.|/|\-|\(|\)]*\]";
   private string DynamicPlaceholderTypeRegex = @"[a-z]l?";
   private string NumbersOnlyRegex = @"[0-9]*";
 
@@ -32,8 +33,6 @@ public class Update
   private List<string> RemoveBreaksBefore = new()
   {
     "<br><div class=\"quote rea\">",
-    "<br><div class=\"quote kinu\">",
-    "<br><div class=\"quote waylon\">",
     "<br><div class=\"quote basic\">",
     "<br><div class=\"quote enemy\">",
     "<br><div class=\"quote gather\">",
@@ -577,6 +576,7 @@ public class Update
       if (File.Exists(request.DestinationImagePath) == false || allImages)
       {
         Processor.AddRequest(request);
+        ProcessedImages.Add(request.DestinationImagePath);
       }
     }
   }
