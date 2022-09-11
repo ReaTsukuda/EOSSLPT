@@ -1,7 +1,5 @@
-﻿using System.Reflection.Metadata;
-using System.Text;
+﻿using System.Text;
 using System.Text.RegularExpressions;
-using EOSSLPT.EO2UGameData;
 namespace EOSSLPT;
 
 public class Update
