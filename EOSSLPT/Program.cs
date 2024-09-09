@@ -71,6 +71,13 @@ public class SceneOptions
   public int NumberOfCharacters { get; set; }
 }
 
+[Verb("votes")]
+public class VoteTallyOptions
+{
+  [Option('n', "name", Required = true)]
+  public string UpdateName { get; set; }
+}
+
 public class Program
 {
   private static string ConfigPath = "{AssemblyPath}/Resources/Config.json";
@@ -81,11 +88,11 @@ public class Program
   private static string DropSourcesPath = "{AssemblyPath}/Resources/DropSources.txt";
   private static string ItemPointPath = "{AssemblyPath}/Resources/EO4GameData/itemPoint.tbl";
 
-  private static string ScpHost = "rhematic.net";
-  private static string ScpUsername = "realga";
-  private static string ScpUpdateRoot = "/var/www/rhematic/eo4_lp";
+  private static readonly string ScpHost = "rhematic.net";
+  private static readonly string ScpUsername = "realga";
+  private static readonly string ScpUpdateRoot = "/var/www/rhematic/eo4_lp";
 
-  private static string BaseLocalServerUrl = "http://localhost:{0}/";
+  private static readonly string BaseLocalServerUrl = "http://localhost:{0}/";
   
   public static Config Config { get; private set; }
   public static Names Names { get; private set; }
@@ -133,13 +140,14 @@ public class Program
     DropSources = File.ReadAllLines(DropSourcesPath).ToList();
     GatherPoints = new GatherPoints(ItemPointPath);
     // GatherPoints.WriteToFile("C:/Users/redma/Dropbox/eo4_lp/GatherPointsNew.txt");
-    Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions>(args)
+    Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions, VoteTallyOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)
       .WithParsed<MakeOptions>(CreateUpdate)
       .WithParsed<SaveOptions>(HandleSave)
       .WithParsed<RestoreOptions>(HandleRestore)
       .WithParsed<ServerOptions>(RunServer)
-      .WithParsed<SceneOptions>(HandleScene);
+      .WithParsed<SceneOptions>(HandleScene)
+      .WithParsed<VoteTallyOptions>(HandleVotes);
     Console.WriteLine("Done.");
   }
 
@@ -161,17 +169,20 @@ public class Program
     var replacer = new Update(options);
     if (string.IsNullOrEmpty(options.KeyPassphrase) == false)
     {
-      UploadUpdate(replacer.ProcessedImages, options.UpdateName, replacer.Headers.Directory, options.ProcessImages, options.KeyPassphrase);
+      UploadUpdate(replacer.ProcessedImages, options.UpdateName, replacer.Headers.Directory, 
+        options.ProcessImages, options.KeyPassphrase);
     }
   }
 
-  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, bool uploadImages, string keyPassphrase)
+  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, 
+    bool uploadImages, string keyPassphrase)
   {
     var privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
     var client = new ScpClient(ScpHost, ScpUsername, privateKey);
     client.Connect();
     Console.WriteLine("SCP: Connected to rhematic. Uploading...");
-    client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open), $"{ScpUpdateRoot}/{updateDirectory}/index.html");
+    client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open), 
+      $"{ScpUpdateRoot}/{updateDirectory}/index.html");
     if (uploadImages)
     {
       foreach (var file in imagesToUpload)
@@ -237,5 +248,33 @@ public class Program
       allCharacters.RemoveAt(characterIndex);
     }
     Console.WriteLine(string.Join(", ", selectedCharacters));
+  }
+
+  static void HandleVotes(VoteTallyOptions options)
+  {
+    var votesFilePath = Path.Combine(Config.UpdateRoot, options.UpdateName, "Votes.txt");
+    var resultsFilePath = Path.Combine(Config.UpdateRoot, options.UpdateName, "Results.txt");
+    var input = File.ReadAllLines(votesFilePath);
+    var votes = new Dictionary<string, int>();
+    foreach (var line in input)
+    {
+      var split = line.Split(",");
+      foreach (var character in split)
+      {
+        if (votes.ContainsKey(character) == false)
+        {
+          votes.Add(character, 1);
+        }
+        else
+        {
+          votes[character] += 1;
+        }
+      }
+    }
+    using var writer = new StreamWriter(new FileStream(resultsFilePath, FileMode.Create));
+    foreach (var result in votes.OrderByDescending(entry => entry.Value))
+    {
+      writer.WriteLine($"{result.Key}: {result.Value}");
+    }
   }
 }
