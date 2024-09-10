@@ -5,6 +5,7 @@ using EmbedIO;
 using EOSSLPT.EO5GameData;
 using Newtonsoft.Json;
 using Renci.SshNet;
+using Renci.SshNet.Common;
 
 namespace EOSSLPT;
 
@@ -47,7 +48,7 @@ public class ReplaceOptions
   [Option('l', "local")]
   public bool Local { get; set; }
   
-  [Option('u', "upload", Default = "")]
+  [Option('u', "upload", Default = null)]
   public string KeyPassphrase { get; set; }
 }
 
@@ -177,7 +178,16 @@ public class Program
   static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, 
     bool uploadImages, string keyPassphrase)
   {
-    var privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
+    PrivateKeyFile privateKey;
+    try
+    {
+      privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
+    }
+    catch (InvalidOperationException)
+    {
+      keyPassphrase = Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE");
+      privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
+    }
     var client = new ScpClient(ScpHost, ScpUsername, privateKey);
     client.Connect();
     Console.WriteLine("SCP: Connected to rhematic. Uploading...");

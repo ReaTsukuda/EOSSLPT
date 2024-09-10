@@ -86,6 +86,7 @@ public class GatherPoints : List<GatherPoints.Entry>
 
   public GatherPoints(string path)
   {
+    return; // TODO
     using var reader = new BinaryReader(new FileStream(path, FileMode.Open));
     while (reader.BaseStream.Position < reader.BaseStream.Length)
     {
@@ -281,6 +282,7 @@ public class GatherPoints : List<GatherPoints.Entry>
 
     public Entry(BinaryReader reader)
     {
+      return; // TODO
       Floor = reader.ReadInt32();
       NodeId = reader.ReadInt32();
       XCoord = reader.ReadInt32();
