@@ -7,76 +7,51 @@ public class GatherPoints : List<GatherPoints.Entry>
 {
   public static readonly Dictionary<int, string> FloorNames = new()
   {
-    {1, "Lush Woodlands B1F"},
-    {2, "Lush Woodlands B2F"},
-    {3, "Lush Woodlands B3F"},
-    {4, "Misty Ravine B1F"},
-    {5, "Misty Ravine B2F"},
-    {6, "Misty Ravine B3F"},
-    {7, "Golden Lair B1F"},
-    {8, "Golden Lair B2F"},
-    {9, "Golden Lair B3F"},
-    {10, "Echoing Library B1F"},
-    {11, "Echoing Library B2F"},
-    {12, "Echoing Library B3F"},
-    {13, "Forgotten Capital"},
-    {14, "Hall of Darkness B1F"},
-    {15, "Hall of Darkness B2F"},
-    {16, "Hall of Darkness B3F"},
-    {21, "THIS FLOOR DOES NOT EXIST"},
-    {31, "Windy Plains"},
-    {32, "Scarlet Pillars"},
-    {33, "Sacred Mountain"},
-    {34, "Cloudy Stronghold"},
-    {41, "Old Forest Mine"},
-    {42, "Small Orchard"},
-    {43, "Valley Spring"},
-    {44, "Dense Bushland"},
-    {51, "Moth's Garden"},
-    {52, "Miasma Forest"},
-    {53, "Noisy Marsh"},
-    {54, "THIS FLOOR DOES NOT EXIST"},
-    {61, "Cramped Nest"},
-    {62, "Toxic Cave"},
-    {63, "Underground Lake"},
-    {71, "South Sanctuary"},
-    {72, "Windy Archive"},
-    {73, "Golden Deer Keep"},
+    // S1
+    {1, "Tutelary Forest 1F"},
+    {2, "Tutelary Forest 2F"},
+    {3, "Tutelary Forest 3F"},
+    {4, "Tutelary Forest 4F"},
+    {5, "Tutelary Forest 5F"},
+    // S2
+    {6, "Jagged Reach 6F"},
+    {7, "Jagged Reach 7F"},
+    {8, "Jagged Reach 8F"},
+    {9, "Jagged Reach 9F"},
+    {10, "Jagged Reach 10F"},
+    // S3
+    {11, "Fetid Necropolis 11F"},
+    {12, "Fetid Necropolis 12F"},
+    {13, "Fetid Necropolis 13F"},
+    {14, "Fetid Necropolis 14F"},
+    {15, "Fetid Necropolis 15F"},
+    // S4
+    {16, "Lucent Hollows 16F"},
+    {17, "Lucent Hollows 17F"},
+    {18, "Lucent Hollows 18F"},
+    {19, "Lucent Hollows 19F"},
+    {20, "Lucent Hollows 20F"},
+    // S5
+    {21, "Untamed Garden 21F"},
+    {22, "Untamed Garden 22F"},
+    {23, "Untamed Garden 23F"},
+    {24, "Untamed Garden 24F"},
+    {25, "Untamed Garden 25F"},
+    // S6
+    {26, "Empyreal Bridge 26F"},
+    {27, "Empyreal Bridge 27F"},
+    {28, "Empyreal Bridge 28F"},
+    {29, "Empyreal Bridge 29F"},
+    {30, "Empyreal Bridge 30F"},
   };
 
   public static readonly List<string> GatherTypes = new()
   {
     "Chop",
     "Mine",
-    "Take"
-  };
-
-  public static readonly Dictionary<Tuple<int, bool>, string> ItemSetFlagDescriptions = new()
-  {
-    {new Tuple<int, bool>(0x151A, false), "the Culantro quest has not been completed"},
-    {new Tuple<int, bool>(0x151A, true), "the Culantro quest has been completed"},
-    {new Tuple<int, bool>(0x0300, false), "Golden Lair B1F is heated"},
-    {new Tuple<int, bool>(0x0300, true), "Golden Lair B1F is cooled"},
-    {new Tuple<int, bool>(0x0301, false), "Golden Lair B2F is heated"},
-    {new Tuple<int, bool>(0x0301, true), "Golden Lair B2F is cooled"},
-    {new Tuple<int, bool>(0x0302, false), "Golden Lair B3F is heated"},
-    {new Tuple<int, bool>(0x0302, true), "Golden Lair B3F is cooled"},
-    {new Tuple<int, bool>(0x151B, false), "the Culantro quest has not been completed"},
-    {new Tuple<int, bool>(0x151B, true), "the Culantro quest has been completed"},
-    {new Tuple<int, bool>(0x179D, false), "the game has not decided to give Iridescent Ore yet"},
-    {new Tuple<int, bool>(0x179D, true), "the game has decided to give Iridescent Ore"},
-    {new Tuple<int, bool>(0x1845, false), "Night Shard has not been gathered yet"},
-    {new Tuple<int, bool>(0x1845, true), "Night Shard has been gathered at least once"},
-    {new Tuple<int, bool>(0x0411, false), "the intro mission has not been completed"},
-    {new Tuple<int, bool>(0x0411, true), "the intro mission has been completed"},
-    {new Tuple<int, bool>(0x1846, false), "Night Shard has not been gathered yet"},
-    {new Tuple<int, bool>(0x1846, true), "Night Shard has been gathered at least once"},
-    {new Tuple<int, bool>(0x18E0, false), "gather point is not covered in toxic goop"},
-    {new Tuple<int, bool>(0x18E0, true), "gather point is covered in toxic goop"},
-    {new Tuple<int, bool>(0x18E1, false), "gather point is not covered in toxic goop"},
-    {new Tuple<int, bool>(0x18E1, true), "gather point is covered in toxic goop"},
-    {new Tuple<int, bool>(0x0303, false), "the Underground Lake is heated"},
-    {new Tuple<int, bool>(0x0303, true), "the Underground Lake is cooled"},
+    "Take",
+    "Fish",
+    "Forage"
   };
 
   private static readonly string OneItemUnlock = "Made from (iu){itemQuantity} {item}(/iu).";
@@ -86,7 +61,6 @@ public class GatherPoints : List<GatherPoints.Entry>
 
   public GatherPoints(string path)
   {
-    return; // TODO
     using var reader = new BinaryReader(new FileStream(path, FileMode.Open));
     while (reader.BaseStream.Position < reader.BaseStream.Length)
     {
@@ -99,43 +73,35 @@ public class GatherPoints : List<GatherPoints.Entry>
     using var writer = new StreamWriter(new FileStream(path, FileMode.Create));
     foreach (var entry in this)
     {
-      foreach (var set in entry.ItemSets)
+      var set = entry.Items;
+      writer.WriteLine(
+        $"{GatherTypes[entry.Type]}: {FloorNames[entry.Floor]}, Sector {entry.YSector}{entry.XSector}");
+      writer.Write("(GatherStart)");
+      writer.Write("(ul)");
+      if (entry.Type <= 2)
       {
-        writer.WriteLine(
-          $"{GatherTypes[entry.Type]}: {FloorNames[entry.Floor]}, Sector {entry.YSector}{entry.XSector}");
-        if (set.TrueFlag != -1)
-        {
-          writer.WriteLine($"If {ItemSetFlagDescriptions[new Tuple<int, bool>(set.TrueFlag, true)]}");
-        }
-        if (set.FalseFlag != -1)
-        {
-          writer.WriteLine($"If {ItemSetFlagDescriptions[new Tuple<int, bool>(set.FalseFlag, false)]}");
-        }
-        writer.Write("(GatherStart)");
-        writer.Write("(ul)");
-        writer.Write($"(li)Gathers Per Day: {entry.AttemptsPerDay}(/li)");
-        if (set.Item1Chance is > 0 and < 100)
-        {
-          writer.Write($"(li){Program.UseItems[set.Item1Id]}: {set.Item1Chance}% chance. Sells for {Program.UseItems[set.Item1Id].SellPrice} en.(/li)");
-          writer.Write(AddDropsSection(set.Item1Id));
-          writer.Write($"(li){Program.UseItems[set.Item2Id]}: {100 - set.Item1Chance}% chance. Sells for {Program.UseItems[set.Item2Id].SellPrice} en.(/li)");
-          writer.Write(AddDropsSection(set.Item2Id));
-        }
-        else if (set.Item1Chance == 100)
-        {
-          writer.Write($"(li){Program.UseItems[set.Item1Id]}: Sells for {Program.UseItems[set.Item1Id].SellPrice} en.(/li)");
-          writer.Write(AddDropsSection(set.Item1Id));
-        }
-        else if (set.Item1Chance == 0)
-        {
-          writer.Write($"(li){Program.UseItems[set.Item2Id]}: Sells for {Program.UseItems[set.Item2Id].SellPrice} en.(/li)");
-          writer.Write(AddDropsSection(set.Item2Id));
-        }
-        writer.Write("(/ul)");
-        writer.Write("(End)");
-        writer.WriteLine();
-        writer.WriteLine();
+        writer.Write(
+          $"(li)(b)Ambush Chance(/b): {set.AmbushChance}%(/li)");
+        writer.Write(
+          $"(li){Program.UseItems[set.Item3Id]}: {set.Item3Chance}% chance. Sells for {Program.UseItems[set.Item3Id].SellPrice} en.(/li)");
+        writer.Write(AddDropsSection(set.Item3Id));
+        writer.Write(
+          $"(li){Program.UseItems[set.Item2Id]}: {set.Item2Chance}% chance. Sells for {Program.UseItems[set.Item2Id].SellPrice} en.(/li)");
+        writer.Write(AddDropsSection(set.Item2Id));
+        writer.Write(
+          $"(li){Program.UseItems[set.Item1Id]}: {set.Item1Chance}% chance. Sells for {Program.UseItems[set.Item1Id].SellPrice} en.(/li)");
+        writer.Write(AddDropsSection(set.Item1Id));
       }
+      else
+      {
+        var foodItemId = set.Item2Id - 851;
+        writer.Write(
+          $"(li){Program.Names.FoodItem[foodItemId]}.(/li)");
+      }
+      writer.Write("(/ul)");
+      writer.Write("(End)");
+      writer.WriteLine();
+      writer.WriteLine();
     }
   }
 
@@ -278,11 +244,10 @@ public class GatherPoints : List<GatherPoints.Entry>
     public int Type { get; }
     public int AttemptsPerDay { get; }
     public int Unknown { get; }
-    public List<ItemSet> ItemSets { get; } = new();
+    public ItemSet Items;
 
     public Entry(BinaryReader reader)
     {
-      return; // TODO
       Floor = reader.ReadInt32();
       NodeId = reader.ReadInt32();
       XCoord = reader.ReadInt32();
@@ -292,36 +257,33 @@ public class GatherPoints : List<GatherPoints.Entry>
       AttemptsPerDay = reader.ReadInt32();
       Unknown = reader.ReadInt32();
       reader.ReadInt32(); // Always 0.
-      for (int i = 0; i < 4; i += 1)
-      {
-        var setCandidate = new ItemSet(reader);
-        if (ItemSets.All(set => set.TrueFlag != setCandidate.TrueFlag && set.FalseFlag != setCandidate.FalseFlag))
-        {
-          ItemSets.Add(setCandidate);
-        }
-        if (i < 3)
-        {
-          reader.ReadInt32(); // Always 0;
-        }
-      }
+      Items = new ItemSet(reader);
+      reader.ReadBytes(0x38); // Irrelevant, as far as I know right now (9/17/2024)
     }
 
     public class ItemSet
     {
-      public int TrueFlag { get; }
-      public int FalseFlag { get; }
       public int Item1Chance { get; }
+      private int _Item2Chance { get; }
+      public int Item2Chance => (int)((_Item2Chance / 100.0) * (1 - (Item1Chance / 100.0)) * 100);
+      public int Item3Chance => 100 - Item1Chance - Item2Chance;
       public int Item1Id { get; }
       public int Item2Id { get; }
+      public int Item3Id { get; }
+      public int AmbushChance { get; }
 
       public ItemSet(BinaryReader reader)
       {
         reader.ReadInt32(); // Always 0x18
-        TrueFlag = reader.ReadInt16();
-        FalseFlag = reader.ReadInt16();
+        reader.ReadInt16(); // Unused in EO5
+        reader.ReadInt16(); // Unused in EO5
         Item1Chance = reader.ReadInt32();
-        Item1Id = reader.ReadInt32() - 924;
-        Item2Id = reader.ReadInt32() - 924;
+        _Item2Chance = reader.ReadInt32();
+        Item1Id = reader.ReadInt16() - 924;
+        Item2Id = reader.ReadInt16() - 924;
+        Item3Id = reader.ReadInt16() - 924;
+        reader.ReadInt16(); // Always 0
+        AmbushChance = reader.ReadInt32();
       }
     }
   }

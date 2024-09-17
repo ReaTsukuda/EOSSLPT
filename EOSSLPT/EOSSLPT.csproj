@@ -128,10 +128,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Resources\EO5GameData" />
-    </ItemGroup>
-
-    <ItemGroup>
       <None Update="Resources\EO5GameData\ENEMYDATA.TBL">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
@@ -169,6 +165,9 @@
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
       <None Update="Resources\EO5GameData\USEITEMCOMPOUND.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Resources\EO5GameData\FOODITEMNAME.TBL">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
     </ItemGroup>

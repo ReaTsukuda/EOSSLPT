@@ -140,7 +140,6 @@ public class Program
     EquipItems = new EquipItemTable(EquipItemPath);
     DropSources = File.ReadAllLines(DropSourcesPath).ToList();
     GatherPoints = new GatherPoints(ItemPointPath);
-    // GatherPoints.WriteToFile("C:/Users/redma/Dropbox/eo4_lp/GatherPointsNew.txt");
     Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions, VoteTallyOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)
       .WithParsed<MakeOptions>(CreateUpdate)
