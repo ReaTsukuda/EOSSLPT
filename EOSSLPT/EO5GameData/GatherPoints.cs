@@ -68,38 +68,22 @@ public class GatherPoints : List<GatherPoints.Entry>
     }
   }
 
+  public string GetWriteupForGatherPoint(int floor, string xSector, string ySector)
+  {
+    var targetEntry = this.FirstOrDefault(entry => entry.Floor == floor && entry.XSector == xSector && entry.YSector == ySector);
+    if (targetEntry == null)
+    {
+      throw new InvalidOperationException($"Unable to find any gathering point for floor {floor} in sector {ySector}{xSector}");
+    }
+    return targetEntry.Writeup;
+  }
+
   public void WriteToFile(string path)
   {
     using var writer = new StreamWriter(new FileStream(path, FileMode.Create));
     foreach (var entry in this)
     {
-      var set = entry.Items;
-      writer.WriteLine(
-        $"{GatherTypes[entry.Type]}: {FloorNames[entry.Floor]}, Sector {entry.YSector}{entry.XSector}");
-      writer.Write("(GatherStart)");
-      writer.Write("(ul)");
-      if (entry.Type <= 2)
-      {
-        writer.Write(
-          $"(li)(b)Ambush Chance(/b): {set.AmbushChance}%(/li)");
-        writer.Write(
-          $"(li){Program.UseItems[set.Item3Id]}: {set.Item3Chance}% chance. Sells for {Program.UseItems[set.Item3Id].SellPrice} en.(/li)");
-        writer.Write(AddDropsSection(set.Item3Id));
-        writer.Write(
-          $"(li){Program.UseItems[set.Item2Id]}: {set.Item2Chance}% chance. Sells for {Program.UseItems[set.Item2Id].SellPrice} en.(/li)");
-        writer.Write(AddDropsSection(set.Item2Id));
-        writer.Write(
-          $"(li){Program.UseItems[set.Item1Id]}: {set.Item1Chance}% chance. Sells for {Program.UseItems[set.Item1Id].SellPrice} en.(/li)");
-        writer.Write(AddDropsSection(set.Item1Id));
-      }
-      else
-      {
-        var foodItemId = set.Item2Id - 851;
-        writer.Write(
-          $"(li){Program.Names.FoodItem[foodItemId]}.(/li)");
-      }
-      writer.Write("(/ul)");
-      writer.Write("(End)");
+      writer.Write(entry.Writeup);
       writer.WriteLine();
       writer.WriteLine();
     }
@@ -245,6 +229,41 @@ public class GatherPoints : List<GatherPoints.Entry>
     public int AttemptsPerDay { get; }
     public int Unknown { get; }
     public ItemSet Items;
+    public String Writeup
+    {
+      get
+      {
+        StringBuilder builder = new StringBuilder();
+        var set = Items;
+        // builder.AppendLine(
+        //   $"{GatherTypes[Type]}: {FloorNames[Floor]}, Sector {YSector}{XSector}");
+        builder.Append("(GatherStart)");
+        builder.Append("(ul)");
+        if (Type <= 2)
+        {
+          builder.Append(
+            $"(li)(b)Ambush Chance(/b): {set.AmbushChance}%(/li)");
+          builder.Append(
+            $"(li){Program.UseItems[set.Item3Id]}: {set.Item3Chance}% chance. Sells for {Program.UseItems[set.Item3Id].SellPrice} en.(/li)");
+          builder.Append(AddDropsSection(set.Item3Id));
+          builder.Append(
+            $"(li){Program.UseItems[set.Item2Id]}: {set.Item2Chance}% chance. Sells for {Program.UseItems[set.Item2Id].SellPrice} en.(/li)");
+          builder.Append(AddDropsSection(set.Item2Id));
+          builder.Append(
+            $"(li){Program.UseItems[set.Item1Id]}: {set.Item1Chance}% chance. Sells for {Program.UseItems[set.Item1Id].SellPrice} en.(/li)");
+          builder.Append(AddDropsSection(set.Item1Id));
+        }
+        else
+        {
+          var foodItemId = set.Item2Id - 851;
+          builder.Append(
+            $"(li){Program.Names.FoodItem[foodItemId]}.(/li)");
+        }
+        builder.Append("(/ul)");
+        builder.Append("(End)");
+        return builder.ToString();
+      }
+    }
 
     public Entry(BinaryReader reader)
     {

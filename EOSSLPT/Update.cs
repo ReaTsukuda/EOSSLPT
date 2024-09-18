@@ -186,13 +186,13 @@ public class Update
     var rhematicTextBuffer = text;
     // Processing functions start.
     Hat(ref rhematicTextBuffer);
-    ReplaceCommentaryTagsRhematic(ref rhematicTextBuffer);
     HandleDynamicPlaceholdersRhematic(dynamicPlaceholders, ref rhematicTextBuffer);
     ReplaceStaticPlaceholdersRhematic(ref rhematicTextBuffer);
     ReplaceMusicPlaceholdersRhematic(ref rhematicTextBuffer);
     rhematicTextBuffer = rhematicTextBuffer.Replace("\r\n", "<br>");
     rhematicTextBuffer = rhematicTextBuffer.Replace("\n", "<br>");
     HandleFormattingTagsRhematic(ref rhematicTextBuffer);
+    ReplaceCommentaryTagsRhematic(ref rhematicTextBuffer);
     RemoveUnncessaryBreaksRhematic(ref rhematicTextBuffer);
     var nextUpdateFormat = Headers.UncommentNextUpdate ? UncommentedNextUpdateFormat : NextUpdateFormat; 
     // Processing functions end.
@@ -235,6 +235,7 @@ public class Update
           enemyCounter += 1;
           break;
         case "g":
+          ReplaceGatherPlaceholdersRhematic(entry, bracketless, ref text);
           break;
         case "i":
           ReplaceItemPlaceholders(entry, bracketless.Remove(0, 1), ref text);
@@ -261,8 +262,6 @@ public class Update
   private void ReplaceCommentaryTagsRhematic(ref string text)
   {
     text = text.Replace("(RealgaStart)", "<div class=\"quote rea\">");
-    text = text.Replace("(KinuStart)", "<div class=\"quote kinu\">");
-    text = text.Replace("(WaylonStart)", "<div class=\"quote waylon\">");
     text = text.Replace("(UnlockStart)", "<div class=\"quote basic\">");
     text = text.Replace("(BasicStart)", "<div class=\"quote basic\">");
     text = text.Replace("(GatherStart)", "<div class=\"quote gather\">");
@@ -298,6 +297,15 @@ public class Update
     {
       text = text.Replace($"{entry}<br>", entry);
     }
+  }
+
+  private void ReplaceGatherPlaceholdersRhematic(string placeholder, string bracketless, ref string text)
+  {
+    var split = bracketless.Replace("g", string.Empty).Split("-");
+    var floor = int.Parse(split[0]);
+    var ySector = split[1].Substring(0, 1);
+    var xSector = split[1].Substring(1, 1);
+    text = text.Replace(placeholder, Program.GatherPoints.GetWriteupForGatherPoint(floor, xSector, ySector));
   }
 
   private void ReplaceEnemyPlaceholdersRhematic(string placeholder, int enemyCounter, string enemyName, ref string text)
@@ -363,10 +371,7 @@ public class Update
           .Replace("{item3}", item3)
           .Replace("{item3Source}", item3Source);
       }
-      if (equipData.ToString().Contains("Gold] (b)Ancient") == false)
-      {
-        builder.Append($"{equipData.ToString()}: {madeFrom} Costs {equipData.BuyPrice} en.");
-      }
+      builder.Append($"{equipData.ToString()}: {madeFrom} Costs {equipData.BuyPrice} en.");
       text = text.Replace(placeholder, builder.ToString());
     }
     // Failing that, check the use item table.
