@@ -282,7 +282,7 @@ public class Update
   {
     foreach (var entry in Program.Config.MusicPlaceholders)
     {
-      var imagePath = $"<a href=\"{entry.Value.MusicPath}\"><img src=\"../img/{entry.Value.ImagePath}\"></a>";
+      var imagePath = $"<a href=\"{entry.Value.StandardMusicPath}\"><img src=\"../img/{entry.Value.StandardImagePath}\"></a><a href=\"{entry.Value.FmMusicPath}\"><img src=\"../img/{entry.Value.FmImagePath}\"></a>";
       text = text.Replace(entry.Key, imagePath);
     }
   }

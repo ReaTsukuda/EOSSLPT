@@ -10,6 +10,7 @@ public class Names
   public Table UseItem { get; }
   public Table UseItemPlural { get; }
   public Table FoodItem { get; }
+  public Table RaceSkill { get; }
 
   public Names()
   {
@@ -20,5 +21,6 @@ public class Names
     UseItem = new Table(Util.ApplyAssemblyPath("{AssemblyPath}/Resources/EO5GameData/useitemnametable.tbl"), false);
     UseItemPlural = new Table(Util.ApplyAssemblyPath("{AssemblyPath}/Resources/EO5GameData/useitemnametableplural.tbl"), false);
     FoodItem = new Table(Util.ApplyAssemblyPath("{AssemblyPath}/Resources/EO5GameData/fooditemname.tbl"), false);
+    RaceSkill = new Table(Util.ApplyAssemblyPath("{AssemblyPath}/Resources/EO5GameData/raceskillnametable.tbl"), false);
   }
 }

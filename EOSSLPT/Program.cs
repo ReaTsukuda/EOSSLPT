@@ -140,6 +140,14 @@ public class Program
     EquipItems = new EquipItemTable(EquipItemPath);
     DropSources = File.ReadAllLines(DropSourcesPath).ToList();
     GatherPoints = new GatherPoints(ItemPointPath);
+    // using var testReader = new BinaryReader(new FileStream("C:/Users/redma/Desktop/temp.bin", FileMode.Open));
+    // var test = new Save(testReader);
+    // var test = JsonConvert.DeserializeObject(File.ReadAllText("C:/Users/redma/Desktop/Debug.json"), typeof(Save)) as Save;
+    // var donorSaveData = File.ReadAllBytes("C:/Users/redma/Desktop/temp.bin");
+    // var outputWriter = new BinaryWriter(new MemoryStream(donorSaveData));
+    // test.ApplyToSaveData(outputWriter);
+    // File.WriteAllBytes("C:/Users/redma/Desktop/Debug.sav", (outputWriter.BaseStream as MemoryStream).ToArray());
+    // Environment.Exit(0);
     Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions, VoteTallyOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)
       .WithParsed<MakeOptions>(CreateUpdate)

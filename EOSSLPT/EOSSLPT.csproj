@@ -170,6 +170,9 @@
       <None Update="Resources\EO5GameData\FOODITEMNAME.TBL">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
+      <None Update="Resources\EO5GameData\RACESKILLNAMETABLE.TBL">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
     </ItemGroup>
 
 </Project>

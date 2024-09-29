@@ -117,12 +117,16 @@ public class Config
     for (int i = 0; i < musicCount; i += 1)
     {
       var key = reader.ReadString();
-      var imagePath = reader.ReadString();
-      var musicPath = reader.ReadString();
+      var standardImagePath = reader.ReadString();
+      var fmImagePath = reader.ReadString();
+      var standardMusicPath = reader.ReadString();
+      var fmMusicPath = reader.ReadString();
       var value = new MusicEntry()
       {
-        ImagePath = imagePath,
-        MusicPath = musicPath
+        StandardImagePath = standardImagePath,
+        FmImagePath = fmImagePath,
+        StandardMusicPath = standardMusicPath,
+        FmMusicPath = fmMusicPath
       };
       Music.Add(key, value);
     }
@@ -224,8 +228,10 @@ public class Config
     foreach (var entry in Music)
     {
       writer.Write(entry.Key);
-      writer.Write(entry.Value.ImagePath);
-      writer.Write(entry.Value.MusicPath);
+      writer.Write(entry.Value.StandardImagePath);
+      writer.Write(entry.Value.FmImagePath);
+      writer.Write(entry.Value.StandardMusicPath);
+      writer.Write(entry.Value.FmMusicPath);
     }
   }
 
@@ -245,12 +251,20 @@ public class Config
   public class MusicEntry
   {
     /// <summary>
-    /// The path to the image, relative to the LP root (i.e. https://rhematic.net/eo4_lp).
+    /// The path to the standard image, relative to the LP root (i.e. https://rhematic.net/eo4_lp).
     /// </summary>
-    public string ImagePath { get; init; }
+    public string StandardImagePath { get; init; }
     /// <summary>
-    /// The path to the music (i.e. the clyp link).
+    /// The path to the standard image, relative to the LP root (i.e. https://rhematic.net/eo4_lp).
     /// </summary>
-    public string MusicPath { get; init; }
+    public string FmImagePath { get; init; }
+    /// <summary>
+    /// The path to the standard music (i.e. the clyp link).
+    /// </summary>
+    public string StandardMusicPath { get; init; }
+    /// <summary>
+    /// The path to the FM music (i.e. the clyp link).
+    /// </summary>
+    public string FmMusicPath { get; init; }
   }
 }
