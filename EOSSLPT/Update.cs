@@ -45,8 +45,6 @@ public class Update
   private List<string> RemoveBreaksAfter = new()
   {
     "<div class=\"quote rea\">",
-    "<div class=\"quote kinu\">",
-    "<div class=\"quote waylon\">",
     "<div class=\"quote basic\">",
     "<div class=\"quote enemy\">",
     "<div class=\"quote gather\">",
