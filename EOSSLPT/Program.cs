@@ -183,9 +183,12 @@ public class Program
   }
 
   static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, 
-    bool uploadImages, string keyPassphrase)
+    bool uploadImages, string providedKeyPassphrase)
   {
     PrivateKeyFile privateKey;
+    var keyPassphrase = Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE") != null
+      ? Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE")
+      : providedKeyPassphrase;
     try
     {
       privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
@@ -253,7 +256,7 @@ public class Program
   static void HandleScene(SceneOptions options)
   {
     var rng = new Random();
-    var allCharacters = new List<string>() { "Shelly", "Merula", "Ace", "Harper", "Eine", "Xiaohu", "Marlin", "Ray", "Naijou", "Waylon" };
+    var allCharacters = new List<string>() { "Jeanne", "Rouge", "Margit", "Serena", "Kiara", "Luka", "Nitya", "???", "Aoi", "Percy", "April" };
     var selectedCharacters = new List<string>();
     var numberOfCharacters = options.NumberOfCharacters is >= 2 and <= 4
       ? options.NumberOfCharacters

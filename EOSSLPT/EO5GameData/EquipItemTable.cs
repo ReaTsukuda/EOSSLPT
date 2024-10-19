@@ -1,5 +1,4 @@
-﻿using Microsoft.CodeAnalysis.CSharp.Syntax;
-namespace EOSSLPT.EO5GameData;
+﻿namespace EOSSLPT.EO5GameData;
 
 public class EquipItemTable : List<EquipItemTable.Entry>
 {

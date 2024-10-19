@@ -1,5 +1,6 @@
 ﻿using Shorthand.ImageSharp.WebP;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
 using Rectangle = System.Drawing.Rectangle;
 namespace EOSSLPT;
@@ -9,8 +10,8 @@ public class ImageProcessor
   private readonly SixLabors.ImageSharp.Rectangle TopScreenRegion = new SixLabors.ImageSharp.Rectangle(0, 0, 400, 240);
   private readonly SixLabors.ImageSharp.Rectangle BottomScreenRegion = new SixLabors.ImageSharp.Rectangle(40, 240, 320, 240);
   private readonly Queue<Request> Requests = new();
-  private readonly WebPEncoder LossyEncoder = new() { Quality = 90 };
-  private readonly WebPEncoder LosslessEncoder = new();
+  private readonly WebpEncoder LossyEncoder = new() { Quality = 90 };
+  private readonly WebpEncoder LosslessEncoder = new();
 
   public void AddRequest(Request request)
   {
