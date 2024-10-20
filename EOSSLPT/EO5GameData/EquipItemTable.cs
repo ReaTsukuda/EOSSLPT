@@ -22,7 +22,7 @@ public class EquipItemTable : List<EquipItemTable.Entry>
     };
     private static readonly string[] EquipmentBonusTypes =
     {
-      "Cut Resist", "Bash Resist", "Stab Resist", "Fire Resist", "Ice Resist", "Volt Resist", "Death Resist", "Petrify Resist", "Sleep Resist", "Panic Resist", "Bad!", "Poison Resist", "Blind Resist", "Curse Resist", "Paralyze Resist", "Stun Resist", "Head Bind Resist", "Arm Bind Resist", "Leg Bind Resist"
+      "Cut Resist", "Bash Resist", "Stab Resist", "Fire Resist", "Ice Resist", "Volt Resist", "Death Resist", "Petrify Resist", "Sleep Resist", "Panic Resist", "Bad!", "Poison Resist", "Blind Resist", "Curse Resist", "Paralysis Resist", "Stun Resist", "Head Bind Resist", "Arm Bind Resist", "Leg Bind Resist"
     };
 
   private int ItemType;
@@ -128,11 +128,13 @@ public class EquipItemTable : List<EquipItemTable.Entry>
       {
         descriptionComponents.Add($"{atkDef} {atkDefString}, {matMdf} {matMdfString}");
       }
-      if (SkillId != 0)
+      if (SkillId != 0 && Program.Names.PlayerSkill[SkillId].Contains(" Up") == false)
       {
-        descriptionComponents.Add(BaseSkillLevel == 1 
-          ? $"{Program.Names.PlayerSkill[SkillId]}" 
-          : $"{Program.Names.PlayerSkill[SkillId]} {BaseSkillLevel}");
+        descriptionComponents.Add($"{Program.Names.PlayerSkill[SkillId]}");
+      }
+      else if (SkillId != 0)
+      {
+        descriptionComponents.Add($"{Program.Names.PlayerSkill[SkillId]} {BaseSkillLevel}");
       }
       #region Stat bonuses
       if (StatBonuses.Hp > 0)
@@ -262,25 +264,25 @@ public class EquipItemTable : List<EquipItemTable.Entry>
         switch (Bitfield & 0x3FF)
         {
           case 0x1:
-            return "FEN";
+            return "Fencer";
           case 0x2:
-            return "DRG";
+            return "Dragoon";
           case 0x4:
-            return "WRL";
+            return "Warlock";
           case 0x8:
-            return "RVR";
+            return "Rover";
           case 0x10:
-            return "MSR";
+            return "Masurao";
           case 0x20:
-            return "SHM";
+            return "Shaman";
           case 0x40:
-            return "BTN";
+            return "Botanist";
           case 0x80:
-            return "PGL";
+            return "Pugilist";
           case 0x100:
-            return "HRB";
+            return "Harbinger";
           case 0x200:
-            return "NCR";
+            return "Necromancer";
           default:
             return string.Empty;
         }

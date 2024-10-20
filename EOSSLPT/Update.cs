@@ -120,7 +120,7 @@ public class Update
         text = text.Replace(line, $"(li){line}(/li)");
       }
     }
-    text = text.Replace("(UnlockStart)", "(UnlockStart)\r\nBerund Atelier has the following new items in stock:\r\n\r\n\r\n\r\n(ul)");
+    text = text.Replace("(UnlockStart)", "(UnlockStart)\r\nSyrik has the following new items in stock:\r\n\r\n\r\n\r\n(ul)");
     text = text.Replace("(UnlockEnd)", "(/ul)(UnlockEnd)");
   }
 

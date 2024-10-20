@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -32,9 +33,15 @@ public class Save
     {
       var characterData = reader.ReadBytes(0x150);
       using var characterReader = new BinaryReader(new MemoryStream(characterData));
-      Characters[ch] = new Character(characterReader);
+      var character = new Character(characterReader)
+      {
+        Index = ch
+      };
+      if (character.CurrentLevel > 0)
+      {
+        Characters[ch] = character;
+      }
     }
-    File.WriteAllText("C:/Users/redma/Desktop/Debug.json", JsonConvert.SerializeObject(this, Formatting.Indented));
   }
 
   public void ApplyToSaveData(BinaryWriter writer)
@@ -43,8 +50,14 @@ public class Save
     writer.Write(Ental);
     foreach (var character in Characters)
     {
+      if (character == null) { continue; }
       character.WriteToSaveData(writer);
     }
+  }
+
+  public void WriteToJson(string path)
+  {
+    File.WriteAllText(path, JsonConvert.SerializeObject(this, Formatting.Indented));
   }
 
   public class Character
@@ -136,7 +149,12 @@ public class Save
       { 29, 9 }, // Necromancer: Spirit Broker
     };
     
+    /// <summary>
+    /// Not part of the game data, but necessary for keeping JSON files from filling up with null characters.
+    /// </summary>
+    public int Index { get; init; }
     public int CurrentLevel { get; init; }
+    private int ExpectedOffset => 0x144 + (Index * 0x150);
     public int Class { get; init; }
     public int Race { get; init; }
     public int SkillPoints { get; init; }
@@ -154,21 +172,22 @@ public class Save
 
     public void WriteToSaveData(BinaryWriter writer)
     {
-      writer.BaseStream.Seek(0x4, SeekOrigin.Current);
+      writer.BaseStream.Seek(ExpectedOffset + 0x004, SeekOrigin.Begin);
       writer.Write((byte)CurrentLevel);
-      writer.BaseStream.Seek(0x1, SeekOrigin.Current);
+      writer.BaseStream.Seek(ExpectedOffset + 0x006, SeekOrigin.Begin);
       writer.Write((byte)SkillPoints);
-      writer.BaseStream.Seek(0x1, SeekOrigin.Current);
+      writer.BaseStream.Seek(ExpectedOffset + 0x008, SeekOrigin.Begin);
       writer.Write((byte)Class);
-      writer.BaseStream.Seek(0x7, SeekOrigin.Current);
+      writer.BaseStream.Seek(ExpectedOffset + 0x010, SeekOrigin.Begin);
       foreach (var equipment in CurrentEquipment)
       {
         equipment.WriteToSaveData(writer);
       }
-      writer.BaseStream.Seek(0x90, SeekOrigin.Current);
+      writer.BaseStream.Seek(ExpectedOffset + 0x0B0, SeekOrigin.Begin);
       writer.Write(Exp);
-      writer.BaseStream.Seek(0x15, SeekOrigin.Current);
+      writer.BaseStream.Seek(ExpectedOffset + 0x0C9, SeekOrigin.Begin);
       writer.Write((byte)Race);
+      writer.BaseStream.Seek(ExpectedOffset + 0x0CA, SeekOrigin.Begin);
       foreach (var skill in BasicSkillRanks)
       {
         writer.Write((byte)skill.Value);
@@ -181,7 +200,6 @@ public class Save
       {
         writer.Write((byte)skill.Value);
       }
-      writer.BaseStream.Seek(0x5A, SeekOrigin.Current);
     }
 
     /// <summary>
@@ -199,11 +217,7 @@ public class Save
       reader.BaseStream.Seek(0x10, SeekOrigin.Begin);
       for (int eq = 0; eq < 4; eq += 1)
       {
-        CurrentEquipment[eq] = new Equipment
-        {
-          Id = reader.ReadInt16(),
-          ForgeRank = reader.ReadInt16()
-        };
+        CurrentEquipment[eq] = new Equipment(reader);
         CurrentEquipment[eq].Name = Program.Names.EquipItem[CurrentEquipment[eq].Id];
       }
       reader.BaseStream.Seek(0xB0, SeekOrigin.Begin);
@@ -243,14 +257,33 @@ public class Save
     
     public class Equipment
     {
-      public int Id { get; init; }
+      public int Id { get; private set; }
       public String Name { get; set; }
       public int ForgeRank { get; init; }
+      
+      public Equipment() { }
+
+      public Equipment(BinaryReader reader)
+      {
+        Id = reader.ReadInt16();
+        ForgeRank = reader.ReadInt16();
+      }
 
       public void WriteToSaveData(BinaryWriter writer)
       {
         writer.Write((short)Id);
         writer.Write((short)ForgeRank);
+      }
+
+      [OnDeserialized]
+      public void SyncIdWithName(StreamingContext ctx)
+      {
+        var targetId = Program.Names.EquipItem.IndexOf(Name);
+        if (targetId == -1)
+        {
+          throw new InvalidOperationException($"Unable to to match any equipment to this name: {Name}");
+        }
+        Id = targetId;
       }
     }
   }

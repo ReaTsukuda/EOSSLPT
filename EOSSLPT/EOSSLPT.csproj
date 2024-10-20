@@ -119,6 +119,10 @@
         <Link>Resources\SpecialTemplateRhematic.txt</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
+      <Content Include="..\..\..\Users\redma\Dropbox\EO5\SSLPTResources\UseItemExplain.txt">
+        <Link>Resources\UseItemExplain.txt</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
     </ItemGroup>
 
     <ItemGroup>

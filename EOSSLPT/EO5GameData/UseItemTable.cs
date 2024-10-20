@@ -44,7 +44,12 @@ public class UseItemTable : List<UseItemTable.Entry>
     {
       var iconType = BagIcon ? "Material" : "Consumable";
       var gold = Gold ? "Gold" : string.Empty;
-      return $"[Eq{iconType}{gold}] (b){Program.Names.UseItem[Id]}(/b)";
+      var useItemExplain = Program.UseItemExplain[Id];
+      if (useItemExplain == Program.Names.UseItem[Id])
+      {
+        return $"[Eq{iconType}{gold}] (b){Program.Names.UseItem[Id]}(/b)";
+      }
+      return $"[Eq{iconType}{gold}] (b){Program.Names.UseItem[Id]}(/b) (u)({Program.UseItemExplain[Id]})(/u)";
     }
   }
 }

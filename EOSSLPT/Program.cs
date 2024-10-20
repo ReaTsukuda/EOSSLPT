@@ -5,81 +5,75 @@ using EmbedIO;
 using EOSSLPT.EO5GameData;
 using Newtonsoft.Json;
 using Renci.SshNet;
-using Renci.SshNet.Common;
+using System.Diagnostics.CodeAnalysis;
+
+// ReSharper disable StringLiteralTypo
+
+#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
 namespace EOSSLPT;
 
-[Verb("save")]
-public class SaveOptions
+[Verb("save")] public class SaveOptions
 {
-  [Option('n', "name", Required = true)]
-  public string SaveName { get; set; }
+  [Option('n', "name", Required = true)] public string SaveName { get; set; }
 }
-
-[Verb("restore")]
-public class RestoreOptions
+[Verb("dump")] public class DumpSaveOptions
 {
-  [Option('n', "name", Required = true)]
-  public string SaveName { get; set; }
+  [Option('n', "name", Required = true)] public string SaveName { get; set; }
+
+  [Option('o', "outPath", Required = true)]
+  public string JsonPath { get; set; }
 }
-
-[Verb("make")]
-public class MakeOptions
+[Verb("apply")] public class ApplySaveOptions
 {
-  [Option('n', "name", Required = true)]
-  public string UpdateName { get; set; }
+  [Option('i', "inPath", Required = true)]
+  public string JsonPath { get; set; }
+
+  [Option('n', "name", Required = true)] public string SaveName { get; set; }
 }
-
-[Verb("replace")]
-public class ReplaceOptions
+[Verb("restore")] public class RestoreOptions
 {
-  [Option('n', "name", Required = true)]
-  public string UpdateName { get; set; }
-  
+  [Option('n', "name", Required = true)] public string SaveName { get; set; }
+}
+[Verb("make")] public class MakeOptions
+{
+  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
+}
+[Verb("replace")] public class ReplaceOptions
+{
+  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
+
   [Option('f', "file", Required = false, Default = null)]
   public string FileOverride { get; set; }
-  
+
   [Option('i', "images", Default = true)]
   public bool ProcessImages { get; set; }
-  
-  [Option('a', "allImages")]
-  public bool AllImages { get; set; }
-  
-  [Option('l', "local")]
-  public bool Local { get; set; }
-  
+
+  [Option('a', "allImages")] public bool AllImages { get; set; }
+
+  [Option('l', "local")] public bool Local { get; set; }
+
   [Option('u', "upload", Default = null)]
   public string KeyPassphrase { get; set; }
 }
-
-[Verb("server")]
-public class ServerOptions
+[Verb("server")] public class ServerOptions
 {
-  [Option('p', "port", Default = 8000)]
-  public int Port { get; set; }
-  
-  [Option('n', "name", Required = true)]
-  public string UpdateName { get; set; }
-  
+  [Option('p', "port", Default = 8000)] public int Port { get; set; }
+
+  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
+
   [Option('d', "directory", Required = true)]
   public string UpdateDirectory { get; set; }
 }
-
-[Verb("scene")]
-public class SceneOptions
+[Verb("scene")] public class SceneOptions
 {
-  [Option('n', "number", Default = -1)]
-  public int NumberOfCharacters { get; set; }
+  [Option('n', "number", Default = -1)] public int NumberOfCharacters { get; set; }
 }
-
-[Verb("votes")]
-public class VoteTallyOptions
+[Verb("votes")] public class VoteTallyOptions
 {
-  [Option('n', "name", Required = true)]
-  public string UpdateName { get; set; }
+  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
 }
-
-public class Program
+public static class Program
 {
   private static string ConfigPath = "{AssemblyPath}/Resources/Config.json";
   private static string EquipItemCompoundPath = "{AssemblyPath}/Resources/EO5GameData/equipitemcompound.tbl";
@@ -88,13 +82,14 @@ public class Program
   private static string EquipItemPath = "{AssemblyPath}/Resources/EO5GameData/equipitemtable.tbl";
   private static string DropSourcesPath = "{AssemblyPath}/Resources/DropSources.txt";
   private static string ItemPointPath = "{AssemblyPath}/Resources/EO5GameData/itemPoint.tbl";
+  private static string UseItemExplainPath = "{AssemblyPath}/Resources/UseItemExplain.txt";
 
   private static readonly string ScpHost = "rhematic.net";
   private static readonly string ScpUsername = "realga";
   private static readonly string ScpUpdateRoot = "/var/www/rhematic/eo5_redux";
 
   private static readonly string BaseLocalServerUrl = "http://localhost:{0}/";
-  
+
   public static Config Config { get; private set; }
   public static Names Names { get; private set; }
   public static Enemies Enemies { get; private set; }
@@ -105,7 +100,9 @@ public class Program
   public static EquipItemTable EquipItems { get; private set; }
   public static List<string> DropSources { get; private set; }
   public static GatherPoints GatherPoints { get; private set; }
-  
+  public static List<string> UseItemExplain { get; private set; }
+
+  [SuppressMessage("ReSharper.DPA", "DPA0003: Excessive memory allocations in LOH", MessageId = "type: System.String; size: 71MB")]
   static void Main(string[] args)
   {
     ConfigPath = Util.ApplyAssemblyPath(ConfigPath);
@@ -115,12 +112,13 @@ public class Program
     EquipItemPath = Util.ApplyAssemblyPath(EquipItemPath);
     DropSourcesPath = Util.ApplyAssemblyPath(DropSourcesPath);
     ItemPointPath = Util.ApplyAssemblyPath(ItemPointPath);
+    UseItemExplainPath = Util.ApplyAssemblyPath(UseItemExplainPath);
     var configText = File.ReadAllText(ConfigPath);
     using (var sha = SHA256.Create())
     {
       var jsonHash = sha.ComputeHash(Encoding.UTF8.GetBytes(configText));
       var cachedHash = File.Exists(ConfigPath + ".sha") ? File.ReadAllBytes(ConfigPath + ".sha") : new byte[32];
-      if (Enumerable.SequenceEqual(jsonHash, cachedHash))
+      if (jsonHash.SequenceEqual(cachedHash))
       {
         Config = new Config(Path.ChangeExtension(ConfigPath, "bin"));
       }
@@ -140,22 +138,25 @@ public class Program
     EquipItems = new EquipItemTable(EquipItemPath);
     DropSources = File.ReadAllLines(DropSourcesPath).ToList();
     GatherPoints = new GatherPoints(ItemPointPath);
-    // using var testReader = new BinaryReader(new FileStream("C:/Users/redma/Desktop/temp.bin", FileMode.Open));
-    // var test = new Save(testReader);
-    // var test = JsonConvert.DeserializeObject(File.ReadAllText("C:/Users/redma/Desktop/Debug.json"), typeof(Save)) as Save;
-    // var donorSaveData = File.ReadAllBytes("C:/Users/redma/Desktop/temp.bin");
-    // var outputWriter = new BinaryWriter(new MemoryStream(donorSaveData));
-    // test.ApplyToSaveData(outputWriter);
-    // File.WriteAllBytes("C:/Users/redma/Desktop/Debug.sav", (outputWriter.BaseStream as MemoryStream).ToArray());
-    // Environment.Exit(0);
-    Parser.Default.ParseArguments<ReplaceOptions, MakeOptions, SaveOptions, RestoreOptions, ServerOptions, SceneOptions, VoteTallyOptions>(args)
+    UseItemExplain = File.ReadAllLines(UseItemExplainPath).ToList();
+    Parser.Default.ParseArguments<ReplaceOptions,
+        MakeOptions,
+        SaveOptions,
+        RestoreOptions,
+        ServerOptions,
+        SceneOptions,
+        VoteTallyOptions, 
+        DumpSaveOptions, 
+        ApplySaveOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)
       .WithParsed<MakeOptions>(CreateUpdate)
       .WithParsed<SaveOptions>(HandleSave)
       .WithParsed<RestoreOptions>(HandleRestore)
       .WithParsed<ServerOptions>(RunServer)
       .WithParsed<SceneOptions>(HandleScene)
-      .WithParsed<VoteTallyOptions>(HandleVotes);
+      .WithParsed<VoteTallyOptions>(HandleVotes)
+      .WithParsed<DumpSaveOptions>(HandleDumpSave)
+      .WithParsed<ApplySaveOptions>(HandleApplySave);
     Console.WriteLine("Done.");
   }
 
@@ -177,12 +178,12 @@ public class Program
     var replacer = new Update(options);
     if (string.IsNullOrEmpty(options.KeyPassphrase) == false)
     {
-      UploadUpdate(replacer.ProcessedImages, options.UpdateName, replacer.Headers.Directory, 
+      UploadUpdate(replacer.ProcessedImages, options.UpdateName, replacer.Headers.Directory,
         options.ProcessImages, options.KeyPassphrase);
     }
   }
 
-  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, 
+  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory,
     bool uploadImages, string providedKeyPassphrase)
   {
     PrivateKeyFile privateKey;
@@ -201,7 +202,7 @@ public class Program
     var client = new ScpClient(ScpHost, ScpUsername, privateKey);
     client.Connect();
     Console.WriteLine("SCP: Connected to rhematic. Uploading...");
-    client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open), 
+    client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open),
       $"{ScpUpdateRoot}/{updateDirectory}/index.html");
     if (uploadImages)
     {
@@ -242,8 +243,8 @@ public class Program
   {
     var url = string.Format(BaseLocalServerUrl, options.Port);
     var server = new WebServer(serverOptions => serverOptions
-      .WithUrlPrefix(url)
-      .WithMode(HttpListenerMode.EmbedIO))
+        .WithUrlPrefix(url)
+        .WithMode(HttpListenerMode.EmbedIO))
       .WithStaticFolder("/" + options.UpdateDirectory, Path.Combine(Config.UpdateRoot, options.UpdateName), false)
       .WithStaticFolder("/img", Path.Combine(Config.UpdateRoot, options.UpdateName, "img"), false)
       .WithStaticFolder("/rimg", Path.Combine(Config.UpdateRoot, "RhematicImgMirror"), true)
@@ -281,11 +282,7 @@ public class Program
       var split = line.Split(",");
       foreach (var character in split)
       {
-        if (votes.ContainsKey(character) == false)
-        {
-          votes.Add(character, 1);
-        }
-        else
+        if (votes.TryAdd(character, 1) == false)
         {
           votes[character] += 1;
         }
@@ -296,5 +293,29 @@ public class Program
     {
       writer.WriteLine($"{result.Key}: {result.Value}");
     }
+  }
+
+  static void HandleDumpSave(DumpSaveOptions options)
+  {
+    var targetPath = Path.Combine(Config.SaveArchiveRoot, options.SaveName, "m500_game.sav");
+    if (File.Exists(targetPath) == false)
+    {
+      throw new InvalidOperationException($"Could not find a save at the following path: {targetPath}");
+    }
+    using var reader = new BinaryReader(new FileStream(targetPath, FileMode.Open));
+    var deserializedSave = new Save(reader);
+    deserializedSave.WriteToJson(options.JsonPath);
+  }
+
+  static void HandleApplySave(ApplySaveOptions options)
+  {
+    var targetPath = Path.Combine(Config.SaveArchiveRoot, options.SaveName, "m500_game.sav");
+    if (File.Exists(targetPath) == false)
+    {
+      throw new InvalidOperationException($"Could not find a save at the following path: {targetPath}");
+    }
+    using var writer = new BinaryWriter(new FileStream(targetPath, FileMode.Open));
+    var deserializedSave = JsonConvert.DeserializeObject(File.ReadAllText(options.JsonPath), typeof(Save)) as Save;
+    deserializedSave.ApplyToSaveData(writer);
   }
 }
