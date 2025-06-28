@@ -42,7 +42,7 @@ public class EnemyData
   public int Arms { get; }
   public int Legs { get; }
   public int Almighty { get; }
-  public List<Drop> Drops { get; } = new List<Drop>();
+  public List<Drop> Drops { get; } = new();
 
   public int LethalResistanceLevel
   {

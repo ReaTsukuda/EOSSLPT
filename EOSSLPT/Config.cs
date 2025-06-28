@@ -1,5 +1,6 @@
 ﻿using System.Runtime.Serialization;
 using Newtonsoft.Json;
+
 namespace EOSSLPT;
 
 /// <summary>
@@ -19,9 +20,14 @@ public class Config
   private string UpdateRootRaw { get; init; }
   
   /// <summary>
-  /// Where SSLPT will look for and write update to.
+  /// Where SSLPT will look for and write updates to.
   /// </summary>
   public string UpdateRoot { get; private set; }
+  
+  [JsonProperty]
+  private string SceneRootRaw { get; init; }
+  
+  public string SceneRoot { get; private set; }
   
   [JsonProperty]
   private string SaveArchiveRootRaw { get; init; }
@@ -41,6 +47,12 @@ public class Config
   /// </summary>
   [JsonProperty]
   private Dictionary<string, string> CharacterPortraits { get; init; }
+  
+  /// <summary>
+  /// Character portraits from Sympathy. No alterations made to names.
+  /// </summary>
+  [JsonProperty]
+  private Dictionary<string, string> SympathyPortraits { get; init; }
   
   /// <summary>
   /// Commentary portraits. No alterations made to names.
@@ -99,40 +111,6 @@ public class Config
 
   public Config() { }
 
-  public Config(string path)
-  {
-    using var reader = new BinaryReader(new FileStream(path, FileMode.Open));
-    SslptDataRootRaw = reader.ReadString();
-    UpdateRootRaw = reader.ReadString();
-    SaveArchiveRootRaw = reader.ReadString();
-    CitraSaveLocationRaw = reader.ReadString();
-    SshKeyPath = reader.ReadString();
-    CharacterPortraits = DeserializeDictionary(reader);
-    CommentaryPortraits = DeserializeDictionary(reader);
-    DamageIcons = DeserializeDictionary(reader);
-    DisableIcons = DeserializeDictionary(reader);
-    ItemIcons = DeserializeDictionary(reader);
-    Music = new Dictionary<string, MusicEntry>();
-    var musicCount = reader.ReadInt32();
-    for (int i = 0; i < musicCount; i += 1)
-    {
-      var key = reader.ReadString();
-      var standardImagePath = reader.ReadString();
-      var fmImagePath = reader.ReadString();
-      var standardMusicPath = reader.ReadString();
-      var fmMusicPath = reader.ReadString();
-      var value = new MusicEntry()
-      {
-        StandardImagePath = standardImagePath,
-        FmImagePath = fmImagePath,
-        StandardMusicPath = standardMusicPath,
-        FmMusicPath = fmMusicPath
-      };
-      Music.Add(key, value);
-    }
-    OnDeserialized(new StreamingContext());
-  }
-
   Dictionary<string, string> DeserializeDictionary(BinaryReader reader)
   {
     var result = new Dictionary<string, string>();
@@ -155,10 +133,12 @@ public class Config
   private void OnDeserialized(StreamingContext context)
   {
     SetUpdateRootLiteralPath();
+    SetSceneRootLiteralPath();
     SetSslptDataRootLiteralPath();
     SetSaveArchiveRootLiteralPath();
     SetCitraSaveLocationLiteralPath();
     AddEntries(CharacterPortraits, string.Empty);
+    AddEntries(SympathyPortraits, string.Empty);
     AddEntries(CommentaryPortraits, string.Empty);
     AddEntries(DamageIcons, DamagePrefix);
     AddEntries(DisableIcons, DisablePrefix);
@@ -171,6 +151,13 @@ public class Config
     UpdateRoot = UpdateRootRaw;
     UpdateRoot = UpdateRoot.Replace("{User}", 
                                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+  }
+
+  private void SetSceneRootLiteralPath()
+  {
+    SceneRoot = SceneRootRaw;
+    SceneRoot = SceneRoot.Replace("{User}", 
+      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
   }
 
   private void SetSslptDataRootLiteralPath()
@@ -207,41 +194,6 @@ public class Config
     foreach (var entry in Music)
     {
       MusicPlaceholders.Add($"[{entry.Key}]", entry.Value);
-    }
-  }
-
-  public void Serialize(string jsonPath)
-  {
-    var path = Path.ChangeExtension(jsonPath, "bin");
-    using var writer = new BinaryWriter(new FileStream(path, FileMode.Create));
-    writer.Write(SslptDataRootRaw);
-    writer.Write(UpdateRootRaw);
-    writer.Write(SaveArchiveRootRaw);
-    writer.Write(CitraSaveLocationRaw);
-    writer.Write(SshKeyPath);
-    SerializeDictionary(writer, CharacterPortraits);
-    SerializeDictionary(writer, CommentaryPortraits);
-    SerializeDictionary(writer, DamageIcons);
-    SerializeDictionary(writer, DisableIcons);
-    SerializeDictionary(writer, ItemIcons);
-    writer.Write(Music.Count);
-    foreach (var entry in Music)
-    {
-      writer.Write(entry.Key);
-      writer.Write(entry.Value.StandardImagePath);
-      writer.Write(entry.Value.FmImagePath);
-      writer.Write(entry.Value.StandardMusicPath);
-      writer.Write(entry.Value.FmMusicPath);
-    }
-  }
-
-  void SerializeDictionary(BinaryWriter writer, Dictionary<string, string> target)
-  {
-    writer.Write(target.Count);
-    foreach (var entry in target)
-    {
-      writer.Write(entry.Key);
-      writer.Write(entry.Value);
     }
   }
 

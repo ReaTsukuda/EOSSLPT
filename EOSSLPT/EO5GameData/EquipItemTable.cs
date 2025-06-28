@@ -128,13 +128,17 @@ public class EquipItemTable : List<EquipItemTable.Entry>
       {
         descriptionComponents.Add($"{atkDef} {atkDefString}, {matMdf} {matMdfString}");
       }
-      if (SkillId != 0 && Program.Names.PlayerSkill[SkillId].Contains(" Up") == false)
+      var skillName = Program.Names.PlayerSkill[SkillId];
+      if (SkillId != 0 && (Program.Names.PlayerSkill[SkillId].Contains(" Up") == false || skillName.Contains("Rare Breed")))
       {
         descriptionComponents.Add($"{Program.Names.PlayerSkill[SkillId]}");
       }
       else if (SkillId != 0)
       {
-        descriptionComponents.Add($"{Program.Names.PlayerSkill[SkillId]} {BaseSkillLevel}");
+        skillName = skillName.Contains("TEC Up")
+          ? "INT Up"
+          : skillName;
+        descriptionComponents.Add($"{skillName} {BaseSkillLevel}");
       }
       #region Stat bonuses
       if (StatBonuses.Hp > 0)

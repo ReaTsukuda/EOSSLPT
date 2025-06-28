@@ -6,6 +6,7 @@ using EOSSLPT.EO5GameData;
 using Newtonsoft.Json;
 using Renci.SshNet;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 // ReSharper disable StringLiteralTypo
 
@@ -13,38 +14,53 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace EOSSLPT;
 
-[Verb("save")] public class SaveOptions
+[Verb("save")] 
+public class SaveOptions
 {
-  [Option('n', "name", Required = true)] public string SaveName { get; set; }
+  [Option('n', "name", Required = true)] 
+  public string SaveName { get; set; }
 }
-[Verb("dump")] public class DumpSaveOptions
+[Verb("dump")] 
+public class DumpSaveOptions
 {
-  [Option('n', "name", Required = true)] public string SaveName { get; set; }
+  [Option('n', "name", Required = true)] 
+  public string SaveName { get; set; }
 
   [Option('o', "outPath", Required = true)]
   public string JsonPath { get; set; }
 }
-[Verb("apply")] public class ApplySaveOptions
+[Verb("apply")] 
+public class ApplySaveOptions
 {
   [Option('i', "inPath", Required = true)]
   public string JsonPath { get; set; }
 
-  [Option('n', "name", Required = true)] public string SaveName { get; set; }
+  [Option('n', "name", Required = true)] 
+  public string SaveName { get; set; }
 }
-[Verb("restore")] public class RestoreOptions
+[Verb("restore")] 
+public class RestoreOptions
 {
-  [Option('n', "name", Required = true)] public string SaveName { get; set; }
+  [Option('n', "name", Required = true)] 
+  public string SaveName { get; set; }
 }
 [Verb("make")] public class MakeOptions
 {
-  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
+  [Option('n', "name", Required = true)] 
+  public string UpdateName { get; set; }
+}
+[Verb("scene-make")] public class SceneMakeOptions
+{
+  [Option('n', "name", Required = true)] 
+  public string SceneFilename { get; set; }
 }
 [Verb("replace")] public class ReplaceOptions
 {
-  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
+  [Option('n', "name", Required = true)] 
+  public string UpdateName { get; set; }
 
   [Option('f', "file", Required = false, Default = null)]
-  public string FileOverride { get; set; }
+  public string? FileOverride { get; set; }
 
   [Option('i', "images", Default = true)]
   public bool ProcessImages { get; set; }
@@ -55,23 +71,6 @@ namespace EOSSLPT;
 
   [Option('u', "upload", Default = null)]
   public string KeyPassphrase { get; set; }
-}
-[Verb("server")] public class ServerOptions
-{
-  [Option('p', "port", Default = 8000)] public int Port { get; set; }
-
-  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
-
-  [Option('d', "directory", Required = true)]
-  public string UpdateDirectory { get; set; }
-}
-[Verb("scene")] public class SceneOptions
-{
-  [Option('n', "number", Default = -1)] public int NumberOfCharacters { get; set; }
-}
-[Verb("votes")] public class VoteTallyOptions
-{
-  [Option('n', "name", Required = true)] public string UpdateName { get; set; }
 }
 public static class Program
 {
@@ -84,11 +83,29 @@ public static class Program
   private static string ItemPointPath = "{AssemblyPath}/Resources/EO5GameData/itemPoint.tbl";
   private static string UseItemExplainPath = "{AssemblyPath}/Resources/UseItemExplain.txt";
 
-  private static readonly string ScpHost = "rhematic.net";
-  private static readonly string ScpUsername = "realga";
-  private static readonly string ScpUpdateRoot = "/var/www/rhematic/eo5_redux";
+  private static readonly string SftpHost = "rhematic.net";
+  private static readonly string SftpUsername = "realga";
+  private static readonly string SftpUpdateRoot = "/var/www/rhematic/eo5_redux";
 
   private static readonly string BaseLocalServerUrl = "http://localhost:{0}/";
+  
+  private static readonly string UpdateMetadataTemplate =
+    "(HeadersStart)\n" +
+    "Title: CHANGEME\n" +
+    "UpdateName: CHANGEME\n" +
+    "Directory: CHANGEME\n" +
+    "Next: CHANGEME\n" +
+    "Previous: CHANGEME\n" +
+    "UncommentNextUpdate: False\n" +
+    "(HeadersEnd)";
+  
+  private static readonly string SceneMetadataTemplate =
+    "(SceneHeadersStart)\n" +
+    "Title: CHANGEME\n" +
+    "Date: CHANGEME\n" +
+    "Time: CHANGEME\n" +
+    "Participants: CHANGEME\n" +
+    "(SceneHeadersEnd)";
 
   public static Config Config { get; private set; }
   public static Names Names { get; private set; }
@@ -114,21 +131,7 @@ public static class Program
     ItemPointPath = Util.ApplyAssemblyPath(ItemPointPath);
     UseItemExplainPath = Util.ApplyAssemblyPath(UseItemExplainPath);
     var configText = File.ReadAllText(ConfigPath);
-    using (var sha = SHA256.Create())
-    {
-      var jsonHash = sha.ComputeHash(Encoding.UTF8.GetBytes(configText));
-      var cachedHash = File.Exists(ConfigPath + ".sha") ? File.ReadAllBytes(ConfigPath + ".sha") : new byte[32];
-      if (jsonHash.SequenceEqual(cachedHash))
-      {
-        Config = new Config(Path.ChangeExtension(ConfigPath, "bin"));
-      }
-      else
-      {
-        File.WriteAllBytes(ConfigPath + ".sha", jsonHash);
-        Config = JsonConvert.DeserializeObject(configText, typeof(Config)) as Config;
-        Config.Serialize(ConfigPath);
-      }
-    }
+    Config = JsonConvert.DeserializeObject(configText, typeof(Config)) as Config;
     Names = new Names();
     Enemies = new Enemies();
     EnemyGraphic = new EnemyGraphic();
@@ -141,26 +144,22 @@ public static class Program
     UseItemExplain = File.ReadAllLines(UseItemExplainPath).ToList();
     Parser.Default.ParseArguments<ReplaceOptions,
         MakeOptions,
+        SceneMakeOptions,
         SaveOptions,
         RestoreOptions,
-        ServerOptions,
-        SceneOptions,
-        VoteTallyOptions, 
         DumpSaveOptions, 
         ApplySaveOptions>(args)
       .WithParsed<ReplaceOptions>(HandleReplace)
-      .WithParsed<MakeOptions>(CreateUpdate)
+      .WithParsed<MakeOptions>(HandleMake)
+      .WithParsed<SceneMakeOptions>(HandleSceneMake)
       .WithParsed<SaveOptions>(HandleSave)
       .WithParsed<RestoreOptions>(HandleRestore)
-      .WithParsed<ServerOptions>(RunServer)
-      .WithParsed<SceneOptions>(HandleScene)
-      .WithParsed<VoteTallyOptions>(HandleVotes)
       .WithParsed<DumpSaveOptions>(HandleDumpSave)
       .WithParsed<ApplySaveOptions>(HandleApplySave);
     Console.WriteLine("Done.");
   }
 
-  static void CreateUpdate(MakeOptions options)
+  static void HandleMake(MakeOptions options)
   {
     var pathToCreate = Path.Combine(Config.UpdateRoot, options.UpdateName);
     if (Directory.Exists(pathToCreate))
@@ -170,7 +169,16 @@ public static class Program
     }
     Directory.CreateDirectory(pathToCreate);
     Directory.CreateDirectory(Path.Combine(pathToCreate, "RawImages"));
-    File.Create(Path.Combine(pathToCreate, $"{options.UpdateName}.txt"));
+    using var updateWriter = 
+      new StreamWriter(new FileStream(Path.Combine(pathToCreate, $"{options.UpdateName}.txt"), FileMode.Create));
+    updateWriter.Write(UpdateMetadataTemplate);
+  }
+
+  static void HandleSceneMake(SceneMakeOptions options)
+  {
+    using var sceneWriter = 
+      new StreamWriter(new FileStream(Path.Combine(Config.SceneRoot, $"{options.SceneFilename}.txt"), FileMode.Create));
+    sceneWriter.Write(SceneMetadataTemplate);
   }
 
   static void HandleReplace(ReplaceOptions options)
@@ -199,26 +207,33 @@ public static class Program
       keyPassphrase = Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE");
       privateKey = new PrivateKeyFile(Config.SshKeyPath, keyPassphrase);
     }
-    var client = new ScpClient(ScpHost, ScpUsername, privateKey);
+    var client = new SftpClient(SftpHost, SftpUsername, privateKey);
     client.Connect();
-    Console.WriteLine("SCP: Connected to rhematic. Uploading...");
-    client.Upload(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open),
-      $"{ScpUpdateRoot}/{updateDirectory}/index.html");
+    Console.WriteLine("SFTP: Connected to rhematic. Uploading...");
+    if (!client.Exists(Path.Combine($"{SftpUpdateRoot}/{updateDirectory}")))
+    {
+      Console.WriteLine($"SFTP: Remote directory {updateDirectory} does not exist. Will create it.");
+      client.CreateDirectory($"{SftpUpdateRoot}/{updateDirectory}");
+      client.CreateDirectory($"{SftpUpdateRoot}/{updateDirectory}/img");
+    }
+    client.UploadFile(new FileStream(Path.Combine(Config.UpdateRoot, updateName, "index.html"), FileMode.Open),
+      $"{SftpUpdateRoot}/{updateDirectory}/index.html");
     if (uploadImages)
     {
       foreach (var file in imagesToUpload)
       {
-        client.Upload(new FileStream(file, FileMode.Open), $"{ScpUpdateRoot}/{updateDirectory}/img/{Path.GetFileName(file)}");
+        client.UploadFile(
+          new FileStream(file, FileMode.Open), $"{SftpUpdateRoot}/{updateDirectory}/img/{Path.GetFileName(file)}");
       }
     }
     client.Disconnect();
-    Console.WriteLine("SCP: All files uploaded. Connection to rhematic closed.");
+    Console.WriteLine("SFTP: All files uploaded. Connection to rhematic closed.");
   }
 
   static void HandleSave(SaveOptions options)
   {
     var targetBackupPath = Path.Combine(Config.SaveArchiveRoot, options.SaveName);
-    if (Directory.Exists(targetBackupPath))
+    if (Directory.Exists(targetBackupPath) && !targetBackupPath.Contains("Temp"))
     {
       Console.WriteLine($"Save backup {options.SaveName} already exists; will not overwrite.");
       return;
@@ -226,7 +241,7 @@ public static class Program
     Directory.CreateDirectory(targetBackupPath);
     foreach (var file in Directory.GetFiles(Config.CitraSaveLocation))
     {
-      File.Copy(file, Path.Combine(targetBackupPath, Path.GetFileName(file)));
+      File.Copy(file, Path.Combine(targetBackupPath, Path.GetFileName(file)), overwrite: true);
     }
   }
 
@@ -236,62 +251,6 @@ public static class Program
     foreach (var file in Directory.GetFiles(targetBackupPath))
     {
       File.Copy(file, Path.Combine(Config.CitraSaveLocation, Path.GetFileName(file)), true);
-    }
-  }
-
-  static void RunServer(ServerOptions options)
-  {
-    var url = string.Format(BaseLocalServerUrl, options.Port);
-    var server = new WebServer(serverOptions => serverOptions
-        .WithUrlPrefix(url)
-        .WithMode(HttpListenerMode.EmbedIO))
-      .WithStaticFolder("/" + options.UpdateDirectory, Path.Combine(Config.UpdateRoot, options.UpdateName), false)
-      .WithStaticFolder("/img", Path.Combine(Config.UpdateRoot, options.UpdateName, "img"), false)
-      .WithStaticFolder("/rimg", Path.Combine(Config.UpdateRoot, "RhematicImgMirror"), true)
-      .WithStaticFolder("/", Config.UpdateRoot, true);
-    server.Start();
-    Console.WriteLine("Local server has been started. Press any key to stop.");
-    Console.ReadKey();
-  }
-
-  static void HandleScene(SceneOptions options)
-  {
-    var rng = new Random();
-    var allCharacters = new List<string>() { "Jeanne", "Rouge", "Margit", "Serena", "Kiara", "Luka", "Nitya", "???", "Aoi", "Percy", "April" };
-    var selectedCharacters = new List<string>();
-    var numberOfCharacters = options.NumberOfCharacters is >= 2 and <= 4
-      ? options.NumberOfCharacters
-      : rng.Next(2, 4);
-    for (int idx = 0; idx < numberOfCharacters; idx += 1)
-    {
-      var characterIndex = rng.Next(0, allCharacters.Count);
-      selectedCharacters.Add(allCharacters[characterIndex]);
-      allCharacters.RemoveAt(characterIndex);
-    }
-    Console.WriteLine(string.Join(", ", selectedCharacters));
-  }
-
-  static void HandleVotes(VoteTallyOptions options)
-  {
-    var votesFilePath = Path.Combine(Config.UpdateRoot, options.UpdateName, "Votes.txt");
-    var resultsFilePath = Path.Combine(Config.UpdateRoot, options.UpdateName, "Results.txt");
-    var input = File.ReadAllLines(votesFilePath);
-    var votes = new Dictionary<string, int>();
-    foreach (var line in input)
-    {
-      var split = line.Split(",");
-      foreach (var character in split)
-      {
-        if (votes.TryAdd(character, 1) == false)
-        {
-          votes[character] += 1;
-        }
-      }
-    }
-    using var writer = new StreamWriter(new FileStream(resultsFilePath, FileMode.Create));
-    foreach (var result in votes.OrderByDescending(entry => entry.Value))
-    {
-      writer.WriteLine($"{result.Key}: {result.Value}");
     }
   }
 

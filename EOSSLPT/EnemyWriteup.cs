@@ -1,32 +1,36 @@
 ﻿using System.Text;
 using EOSSLPT.EO5GameData;
+
 namespace EOSSLPT;
 
 public class EnemyWriteup
 {
-  private static readonly string RhematicTemplatePath = "{AssemblyPath}/Resources/EnemyTemplateRhematic.txt";
-  private static readonly string BbcodeTemplatePath = "{AssemblyPath}/Resources/EnemyTemplateBbcode.txt";
-  private static readonly string SkillTemplatePath = "{AssemblyPath}/Resources/SkillTemplateRhematic.txt";
-  private static readonly string AiTemplatePath = "{AssemblyPath}/Resources/AiTemplateRhematic.txt";
-  private static readonly string DropTemplatePath = "{AssemblyPath}/Resources/DropTemplateRhematic.txt";
-  private static readonly string SpecialTemplatePath = "{AssemblyPath}/Resources/SpecialTemplateRhematic.txt";
+  public string EnemyName { get; set; } = "NONE";
+  public int UpdateEnemyIndex { get; set; }
+  public int InstanceId { get; set; }
+  private string WriteupText = "";
 
-  private static readonly string SkillSimpleBasePath = "{Sslpt}/Enemy/SkillSimple";
-  private static readonly string SkillCompleteBasePath = "{Sslpt}/Enemy/SkillComplete";
-  private static readonly string AiSimpleBasePath = "{Sslpt}/Enemy/AiSimple";
-  private static readonly string AiCompleteBasePath = "{Sslpt}/Enemy/AiComplete";
+  private const string RhematicTemplatePath = "{AssemblyPath}/Resources/EnemyTemplateRhematic.txt";
+  private const string BbcodeTemplatePath = "{AssemblyPath}/Resources/EnemyTemplateBbcode.txt";
+  private const string SkillTemplatePath = "{AssemblyPath}/Resources/SkillTemplateRhematic.txt";
+  private const string AiTemplatePath = "{AssemblyPath}/Resources/AiTemplateRhematic.txt";
+  private const string DropTemplatePath = "{AssemblyPath}/Resources/DropTemplateRhematic.txt";
+  private const string SpecialTemplatePath = "{AssemblyPath}/Resources/SpecialTemplateRhematic.txt";
 
-  private static readonly string OneItemUnlock = "Made from (iu){itemQuantity} {item}(/iu).";
+  private const string SkillSimpleBasePath = "{Sslpt}/Enemy/SkillSimple";
+  private const string SkillCompleteBasePath = "{Sslpt}/Enemy/SkillComplete";
+  private const string AiSimpleBasePath = "{Sslpt}/Enemy/AiSimple";
+  private const string AiCompleteBasePath = "{Sslpt}/Enemy/AiComplete";
 
-  private static readonly string TwoItemUnlock =
+  private const string OneItemUnlock = "Made from (iu){itemQuantity} {item}(/iu).";
+  private const string TwoItemUnlock =
     "Made from (iu){item1Quantity} {item1}(/iu){item1Source} and (iu){item2Quantity} {item2}(/iu){item2Source}.";
-
-  private static readonly string ThreerItemUnlock =
+  private const string ThreeItemUnlock =
     "Made from (iu){item1Quantity} {item1}(/iu){item1Source}, (iu){item2Quantity} {item2}(/iu){item2Source}, and (iu){item3Quantity} {item3}(/iu){item3Source}.";
 
-  static void ReplaceStandardComponents(EnemyWriteupComponents components, ref string text)
+  private void ReplaceStandardComponents(EnemyWriteupComponents components)
   {
-    text = text
+    WriteupText = WriteupText
       .Replace("{EnemyGraphic}", components.EnemyGraphic)
       .Replace("{Name}", components.Name)
       .Replace("{Level}", components.Data.Level.ToString())
@@ -58,19 +62,19 @@ public class EnemyWriteup
       .Replace("{Leg}", components.Data.Legs.ToString());
     if (components.Data.LethalResistanceLevel == 0)
     {
-      text = text
+      WriteupText = WriteupText
         .Replace("{Petrify}", $"{components.Data.Petrify}%")
         .Replace("{Death}", $"{components.Data.Death}%");
     }
     else
     {
-      text = text
+      WriteupText = WriteupText
         .Replace("{Petrify}", $"LR {components.Data.LethalResistanceLevel}")
         .Replace("{Death}", $"LR {components.Data.LethalResistanceLevel}");
     }
   }
 
-  static void CheckNameIsValid(string enemyName)
+  private static void CheckNameIsValid(string enemyName)
   {
     if (Program.Names.Enemy.Contains(enemyName) == false)
     {
@@ -78,53 +82,52 @@ public class EnemyWriteup
     }
   }
 
-  static bool CheckNameIsUnambiguous(string enemyName)
+  private static bool CheckNameIsUnambiguous(string enemyName)
   {
     var numberOfInstances = Program.Names.Enemy.Count(name => name == enemyName);
     return numberOfInstances == 1;
   }
 
-  static bool NeedSpecialSection(EnemyData data, bool dryad, bool starDevourer, bool zombieDragon)
+  private static bool NeedSpecialSection(EnemyData data, bool dryad, bool starDevourer)
   {
     return data.StartsBattleAsleep
-      || data.BindAccumulativeResistanceDisabled
-      || data.EndsBattleWhenKilled
-      || dryad
-      || starDevourer
-      || zombieDragon
-      || data.Almighty != 100;
+           || data.BindAccumulativeResistanceDisabled
+           || data.EndsBattleWhenKilled
+           || dryad
+           || starDevourer
+           || data.Almighty != 100;
   }
 
-  static bool NeedSkillSection(List<string> skillSimpleText, List<string> skillCompleteText)
+  private static bool NeedSkillSection(List<string> skillSimpleText, List<string> skillCompleteText)
   {
     return skillSimpleText.Count > 0 || skillCompleteText.Count > 0;
   }
 
-  static bool NeedDropsSection(EnemyWriteupComponents components)
+  private static bool NeedDropsSection(EnemyWriteupComponents components)
   {
     return components.Data.Drops.Count >= 1;
   }
 
-  static bool NeedAiSection(List<string> aiSimpleText, List<string> aiCompleteText)
+  private static bool NeedAiSection(List<string> aiSimpleText, List<string> aiCompleteText)
   {
     return aiSimpleText.Count > 0 || aiCompleteText.Count > 0;
   }
 
   #region rhematic-specific code
 
-  public static string GenerateEnemyWriteupRhematic(string enemyName, int updateEnemyIndex, int instanceId = 0)
+  public string GenerateRhematic()
   {
     // First, check and see if the enemy actually exists.
-    CheckNameIsValid(enemyName);
+    CheckNameIsValid(EnemyName);
     // Next, get the components. If the name is ambiguous, then we need to do this differently.
-    var unambiguousName = CheckNameIsUnambiguous(enemyName);
+    var unambiguousName = CheckNameIsUnambiguous(EnemyName);
     // If the name is ambiguous, and an instance number wasn't provided, then error out.
-    if (unambiguousName == false && instanceId == 0)
+    if (unambiguousName == false && InstanceId == 0)
     {
-      throw new InvalidOperationException($"Ambiguous enemy name without instance ID: {enemyName}");
+      throw new InvalidOperationException($"Ambiguous enemy name without instance ID: {EnemyName}");
     }
-    EnemyWriteupComponents components = GetComponents(enemyName, instanceId);
-    var buffer = File.ReadAllText(Util.ApplyAssemblyPath(RhematicTemplatePath));
+    var components = GetComponents(EnemyName, InstanceId);
+    WriteupText = File.ReadAllText(Util.ApplyAssemblyPath(RhematicTemplatePath));
     var skillTemplate = File.ReadAllText(Util.ApplyAssemblyPath(SkillTemplatePath));
     var aiTemplate = File.ReadAllText(Util.ApplyAssemblyPath(AiTemplatePath));
     var dropTemplate = File.ReadAllText(Util.ApplyAssemblyPath(DropTemplatePath));
@@ -146,51 +149,60 @@ public class EnemyWriteup
     var skillComplete = File.ReadAllLines(skillCompletePath).ToList();
     var aiSimple = File.ReadAllLines(aiSimplePath).ToList();
     var aiComplete = File.ReadAllLines(aiCompletePath).ToList();
-    var isDryad = enemyName.Contains("Dryad");
-    var isStarDevourer = enemyName.Contains("Star Devourer");
-    var isZombieDragon = false;
-    if (NeedSpecialSection(components.Data, isDryad, isStarDevourer, isZombieDragon))
+    var isDryad = EnemyName.Contains("Dryad");
+    var isStarDevourer = EnemyName.Contains("Star Devourer");
+    if (NeedSpecialSection(components.Data, isDryad, isStarDevourer))
     {
-      AddSpecialSectionRhematic(specialTemplate, components.Data, isDryad, isStarDevourer, isZombieDragon, ref buffer);
+      AddSpecialSectionRhematic(specialTemplate, components.Data, isDryad, isStarDevourer);
     }
     else
     {
-      buffer = buffer.Replace("{Special}", string.Empty);
+      WriteupText = WriteupText.Replace("{Special}", string.Empty);
     }
     if (NeedSkillSection(skillSimple, skillComplete))
     {
-      AddSkillSectionRhematic(skillSimple, skillComplete, skillTemplate, updateEnemyIndex, ref buffer);
+      AddSkillSectionRhematic(skillSimple, skillComplete, skillTemplate);
     }
     else
     {
-      buffer = buffer.Replace("{Skills}", string.Empty);
+      WriteupText = WriteupText.Replace("{Skills}", string.Empty);
     }
     if (NeedAiSection(aiSimple, aiComplete))
     {
-      AddAiSectionRhematic(aiTemplate, aiSimple, aiComplete, updateEnemyIndex, ref buffer);
+      AddAiSectionRhematic(aiTemplate, aiSimple, aiComplete);
     }
     else
     {
-      buffer = buffer.Replace("{Ai}", string.Empty);
+      WriteupText = WriteupText.Replace("{Ai}", string.Empty);
     }
     if (NeedDropsSection(components))
     {
-      AddDropsSectionRhematic(components.Data, dropTemplate, ref buffer);
+      AddDropsSectionRhematic(components.Data, dropTemplate);
     }
     else
     {
-      buffer = buffer.Replace("{Drops}", string.Empty);
+      WriteupText = WriteupText.Replace("{Drops}", string.Empty);
     }
-    ReplaceStandardComponents(components, ref buffer);
-    return buffer;
+    ReplaceStandardComponents(components);
+    return WriteupText;
   }
-  static void AddSpecialSectionRhematic(string template, EnemyData data, bool dryad, bool starDevourer, bool zombieDragon, ref string text)
+
+  private void AddSpecialSectionRhematic(string template, EnemyData data, bool dryad, bool starDevourer)
   {
     var builder = new StringBuilder();
     var result = template;
-    if (data.Almighty != 100) { builder.Append($"<li>This enemy has a {data.Almighty}% vulnerability to almighty damage.</li>"); };
-    if (data.EndsBattleWhenKilled) { builder.Append("<li>When this enemy is killed, the battle ends, even if other enemies are still alive.</li>"); }
-    if (dryad || starDevourer) { builder.Append("<li>This enemy limits the duration of certain disables.</li>"); }
+    if (data.Almighty != 100)
+    {
+      builder.Append($"<li>This enemy has a {data.Almighty}% vulnerability to almighty damage.</li>");
+    }
+    if (data.EndsBattleWhenKilled)
+    {
+      builder.Append("<li>When this enemy is killed, the battle ends, even if other enemies are still alive.</li>");
+    }
+    if (dryad || starDevourer)
+    {
+      builder.Append("<li>This enemy limits the duration of certain disables.</li>");
+    }
     if (dryad)
     {
       builder.Append("<ul>");
@@ -215,10 +227,10 @@ public class EnemyWriteup
       builder.Append("</ul>");
     }
     result = result.Replace("{Special}", builder.ToString());
-    text = text.Replace("{Special}", result);
+    WriteupText = WriteupText.Replace("{Special}", result);
   }
 
-  static void AddSkillSectionRhematic(List<string> simple, List<string> complete, string template, int updateEnemyIndex, ref string text)
+  private void AddSkillSectionRhematic(List<string> simple, List<string> complete, string template)
   {
     string result = template;
     var builder = new StringBuilder();
@@ -239,11 +251,11 @@ public class EnemyWriteup
       }
     }
     result = result.Replace("{SkillsComplete}", builder.ToString());
-    result = result.Replace("{EnemyIndex}", updateEnemyIndex.ToString());
-    text = text.Replace("{Skills}", result);
+    result = result.Replace("{EnemyIndex}", UpdateEnemyIndex.ToString());
+    WriteupText = WriteupText.Replace("{Skills}", result);
   }
 
-  static void AddDropsSectionRhematic(EnemyData data, string dropTemplate, ref string text)
+  private void AddDropsSectionRhematic(EnemyData data, string dropTemplate)
   {
     string result = dropTemplate;
     var builder = new StringBuilder();
@@ -270,17 +282,27 @@ public class EnemyWriteup
             string madeFrom = String.Empty;
             if (unlock.Items.Count == 1)
             {
-              var item = unlock.Items[0].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[0].Id] : Program.Names.UseItem[unlock.Items[0].Id];
+              var item = unlock.Items[0].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[0].Id]
+                : Program.Names.UseItem[unlock.Items[0].Id];
               madeFrom = OneItemUnlock
                 .Replace("{itemQuantity}", unlock.Items[0].Quantity.ToString())
                 .Replace("{item}", item);
             }
             else if (unlock.Items.Count == 2)
             {
-              var item1 = unlock.Items[0].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[0].Id] : Program.Names.UseItem[unlock.Items[0].Id];
-              var item2 = unlock.Items[1].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[1].Id] : Program.Names.UseItem[unlock.Items[1].Id];
-              var item1Source = unlock.Items[0].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[0].Id]}) ";
-              var item2Source = unlock.Items[1].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[1].Id]})";
+              var item1 = unlock.Items[0].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[0].Id]
+                : Program.Names.UseItem[unlock.Items[0].Id];
+              var item2 = unlock.Items[1].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[1].Id]
+                : Program.Names.UseItem[unlock.Items[1].Id];
+              var item1Source = unlock.Items[0].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[0].Id]}) ";
+              var item2Source = unlock.Items[1].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[1].Id]})";
               madeFrom = TwoItemUnlock
                 .Replace("{item1Quantity}", unlock.Items[0].Quantity.ToString())
                 .Replace("{item1}", item1)
@@ -291,13 +313,25 @@ public class EnemyWriteup
             }
             else if (unlock.Items.Count == 3)
             {
-              var item1 = unlock.Items[0].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[0].Id] : Program.Names.UseItem[unlock.Items[0].Id];
-              var item2 = unlock.Items[1].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[1].Id] : Program.Names.UseItem[unlock.Items[1].Id];
-              var item3 = unlock.Items[2].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[2].Id] : Program.Names.UseItem[unlock.Items[2].Id];
-              var item1Source = unlock.Items[0].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[0].Id]}) ";
-              var item2Source = unlock.Items[1].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[1].Id]})";
-              var item3Source = unlock.Items[2].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[2].Id]})";
-              madeFrom = ThreerItemUnlock
+              var item1 = unlock.Items[0].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[0].Id]
+                : Program.Names.UseItem[unlock.Items[0].Id];
+              var item2 = unlock.Items[1].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[1].Id]
+                : Program.Names.UseItem[unlock.Items[1].Id];
+              var item3 = unlock.Items[2].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[2].Id]
+                : Program.Names.UseItem[unlock.Items[2].Id];
+              var item1Source = unlock.Items[0].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[0].Id]}) ";
+              var item2Source = unlock.Items[1].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[1].Id]})";
+              var item3Source = unlock.Items[2].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[2].Id]})";
+              madeFrom = ThreeItemUnlock
                 .Replace("{item1Quantity}", unlock.Items[0].Quantity.ToString())
                 .Replace("{item1}", item1)
                 .Replace("{item1Source}", item1Source)
@@ -323,17 +357,27 @@ public class EnemyWriteup
             string madeFrom = String.Empty;
             if (unlock.Items.Count == 1)
             {
-              var item = unlock.Items[0].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[0].Id] : Program.Names.UseItem[unlock.Items[0].Id];
+              var item = unlock.Items[0].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[0].Id]
+                : Program.Names.UseItem[unlock.Items[0].Id];
               madeFrom = OneItemUnlock
                 .Replace("{itemQuantity}", unlock.Items[0].Quantity.ToString())
                 .Replace("{item}", item);
             }
             else if (unlock.Items.Count == 2)
             {
-              var item1 = unlock.Items[0].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[0].Id] : Program.Names.UseItem[unlock.Items[0].Id];
-              var item2 = unlock.Items[1].Quantity > 1 ? Program.Names.UseItemPlural[unlock.Items[1].Id] : Program.Names.UseItem[unlock.Items[1].Id];
-              var item1Source = unlock.Items[0].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[0].Id]}) ";
-              var item2Source = unlock.Items[1].Id == drop.UseItemId ? string.Empty : $" ({Program.DropSources[unlock.Items[1].Id]})";
+              var item1 = unlock.Items[0].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[0].Id]
+                : Program.Names.UseItem[unlock.Items[0].Id];
+              var item2 = unlock.Items[1].Quantity > 1
+                ? Program.Names.UseItemPlural[unlock.Items[1].Id]
+                : Program.Names.UseItem[unlock.Items[1].Id];
+              var item1Source = unlock.Items[0].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[0].Id]}) ";
+              var item2Source = unlock.Items[1].Id == drop.UseItemId
+                ? string.Empty
+                : $" ({Program.DropSources[unlock.Items[1].Id]})";
               madeFrom = TwoItemUnlock
                 .Replace("{item1Quantity}", unlock.Items[0].Quantity.ToString())
                 .Replace("{item1}", item1)
@@ -349,21 +393,21 @@ public class EnemyWriteup
       builder.Append("</ul>");
     }
     result = result.Replace("{Drops}", builder.ToString());
-    text = text.Replace("{Drops}", result);
+    WriteupText = WriteupText.Replace("{Drops}", result);
   }
 
-  static void AddAiSectionRhematic(string template, List<string> simple, List<string> complete, int updateEnemyIndex, ref string text)
+  private void AddAiSectionRhematic(string template, List<string> simple, List<string> complete)
   {
     var result = template;
     var simpleHtml = GetAiRhematic(simple);
     var completeHtml = GetAiRhematic(complete);
     result = result.Replace("{AiSimple}", simpleHtml);
     result = result.Replace("{AiComplete}", completeHtml);
-    result = result.Replace("{EnemyIndex}", updateEnemyIndex.ToString());
-    text = text.Replace("{Ai}", result);
+    result = result.Replace("{EnemyIndex}", UpdateEnemyIndex.ToString());
+    WriteupText = WriteupText.Replace("{Ai}", result);
   }
 
-  static string GetAiRhematic(List<string> lines)
+  private string GetAiRhematic(List<string> lines)
   {
     var builder = new StringBuilder();
     var currentIndentLevel = 0;
@@ -393,13 +437,19 @@ public class EnemyWriteup
     return builder.ToString();
   }
 
-  static int GetNumberOfSpacesAtStartOfLine(string line)
+  private int GetNumberOfSpacesAtStartOfLine(string line)
   {
     var counter = 0;
     foreach (var character in line)
     {
-      if (character == ' ') { counter += 1; }
-      else { break; }
+      if (character == ' ')
+      {
+        counter += 1;
+      }
+      else
+      {
+        break;
+      }
     }
     if (counter % 2 == 1)
     {
@@ -407,13 +457,14 @@ public class EnemyWriteup
     }
     return counter;
   }
-  
-  #endregion
-  
-  #region BBcode-specific code
+
   #endregion
 
-  static EnemyWriteupComponents GetComponents(string enemyName, int instanceId)
+  #region BBcode-specific code
+  // Someday I'll do something with this.
+  #endregion
+
+  private EnemyWriteupComponents GetComponents(string enemyName, int instanceId)
   {
     int enemyIndex = 0;
     if (instanceId == 0)
@@ -439,18 +490,16 @@ public class EnemyWriteup
     var enemyGraphic = Program.EnemyGraphic[enemyIndex];
     return new EnemyWriteupComponents
     {
-      Id = enemyIndex,
       Name = enemyName,
       Data = data,
       EnemyGraphic = enemyGraphic
     };
   }
 
-  class EnemyWriteupComponents
+  private class EnemyWriteupComponents
   {
-    public int Id { get; init; }
-    public EnemyData Data { get; init; }
-    public string Name { get; init; }
-    public string EnemyGraphic { get; init; }
+    public required EnemyData Data { get; init; }
+    public required string Name { get; init; }
+    public required string EnemyGraphic { get; init; }
   }
 }

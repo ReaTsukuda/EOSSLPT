@@ -1,8 +1,12 @@
-﻿using Shorthand.ImageSharp.WebP;
+﻿using System.Diagnostics;
+using FFmpeg.NET;
+using FFmpeg.NET.Enums;
+using Shorthand.ImageSharp.WebP;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
 using Rectangle = System.Drawing.Rectangle;
+using System.Diagnostics;
 namespace EOSSLPT;
 
 public class ImageProcessor
@@ -12,6 +16,11 @@ public class ImageProcessor
   private readonly Queue<Request> Requests = new();
   private readonly WebpEncoder LossyEncoder = new() { Quality = 90 };
   private readonly WebpEncoder LosslessEncoder = new();
+
+  private static readonly string AvsLocation = "C:/EO5R/EO5R.avs";
+  private static readonly string FfmpegExeLocation = "C:/Misc/ffmpeg/ffmpeg.exe";
+  private static readonly string FfmpegArgsFormat =
+    "-i {0} -vcodec libwebp -filter:v fps=fps=30 -vf crop=400:240:0:0,trim=start_frame={1}:end_frame={2} -lossless 0 -compression_level 3 -q:v 80 -an -vsync 0 -s 400:240 -loop 0 {3} -y"; 
 
   public void AddRequest(Request request)
   {
@@ -23,21 +32,49 @@ public class ImageProcessor
     while (Requests.Count > 0)
     {
       var request = Requests.Dequeue();
-      if (request.NoOp)
+      if (request is AnimatedRequest aniRequest)
       {
-        File.Copy(request.SourceImagePath, request.DestinationImagePath, true);
-        continue;
+        ProcessAnimated(aniRequest);
       }
-      var sourceImageBytes = File.ReadAllBytes(request.SourceImagePath);
-      using var sourceImage = Image.Load(sourceImageBytes);
-      if (request.Crop != Request.CropType.Uncropped)
+      else
       {
-        var cropRegion = request.Crop == Request.CropType.TopScreen ? TopScreenRegion : BottomScreenRegion;
-        sourceImage.Mutate(src => src.Crop(cropRegion));
+        ProcessStatic(request);
       }
-      var encoder = request.Lossy ? LossyEncoder : LosslessEncoder;
-      sourceImage.Save(request.DestinationImagePath, encoder);
     }
+  }
+
+  private void ProcessAnimated(AnimatedRequest aniRequest)
+  {
+    var args = string.Format(
+      FfmpegArgsFormat, 
+      AvsLocation,
+      aniRequest.InFrame,
+      aniRequest.OutFrame,
+      aniRequest.DestinationImagePath);
+    var processStartInfo = new ProcessStartInfo
+    {
+      CreateNoWindow = true,
+      UseShellExecute = false,
+      FileName = FfmpegExeLocation,
+      Arguments = args
+    };
+    Console.WriteLine($"IMG: Processing animated image {aniRequest.DestinationImagePath}...");
+    using var ffmpegInstance = System.Diagnostics.Process.Start(processStartInfo);
+    ffmpegInstance.WaitForExit();
+    Console.WriteLine("IMG: Done.");
+  }
+
+  private void ProcessStatic(Request request)
+  {
+    var sourceImageBytes = File.ReadAllBytes(request.SourceImagePath);
+    using var sourceImage = Image.Load(sourceImageBytes);
+    if (request.Crop != Request.CropType.Uncropped)
+    {
+      var cropRegion = request.Crop == Request.CropType.TopScreen ? TopScreenRegion : BottomScreenRegion;
+      sourceImage.Mutate(src => src.Crop(cropRegion));
+    }
+    var encoder = request.Lossy ? LossyEncoder : LosslessEncoder;
+    sourceImage.Save(request.DestinationImagePath, encoder);
   }
 
   public class Request
@@ -46,10 +83,6 @@ public class ImageProcessor
     public string DestinationImagePath { get; init; }
     public CropType Crop { get; init; }
     public bool Lossy { get; init; } = true;
-    /// <summary>
-    ///  Whether or not to just copy this image from the source path to the destination path.
-    /// </summary>
-    public bool NoOp { get; init; } = false;
 
     public enum CropType
     {
@@ -57,5 +90,11 @@ public class ImageProcessor
       TopScreen,
       BottomScreen,
     }
+  }
+
+  public class AnimatedRequest : Request
+  {
+    public int InFrame { get; init; }
+    public int OutFrame { get; init; }
   }
 }

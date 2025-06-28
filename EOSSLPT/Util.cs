@@ -7,6 +7,7 @@ public static class Util
     var assemblyPath = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
     return original.Replace("{AssemblyPath}", assemblyPath);
   }
+  
   public static bool IsBitSet(int bitfield, int bitIndex)
   {
     return (bitfield & (1 << bitIndex)) == 1 << bitIndex;

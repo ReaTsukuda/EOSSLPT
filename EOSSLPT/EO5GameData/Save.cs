@@ -1,13 +1,26 @@
-﻿using Newtonsoft.Json;
-using System.Runtime.CompilerServices;
-using System.Runtime.Serialization;
+﻿using System.Runtime.Serialization;
 using System.Text;
-using System.Text.Json.Serialization;
+using Newtonsoft.Json;
 
 namespace EOSSLPT.EO5GameData;
 
 public class Save
 {
+  /// <summary>
+  /// 0x116, s8, 0-23
+  /// </summary>
+  public int Hour { get; set; }
+  
+  /// <summary>
+  /// 0x117, s8, unknown constraints, set to 0 for top of the hour
+  /// </summary>
+  public int Steps { get; set; }
+  
+  /// <summary>
+  /// 0x118, s32 
+  /// </summary>
+  public int Day { get; set; }
+  
   /// <summary>
   /// 0x0140, int32
   /// </summary>
@@ -19,6 +32,26 @@ public class Save
   /// </summary>
   public Character[] Characters = new Character[30];
 
+  public Item[] Inventory = new Item[85];
+
+  private static readonly List<string> Months = new()
+  {
+    "Emperor",
+    "Dormouse",
+    "Taurus",
+    "Tiger",
+    "Lapin",
+    "Uroboros",
+    "Serpent",
+    "Stallion",
+    "Aries",
+    "Capuchin",
+    "Phoenix",
+    "Demiurge",
+    "Khrysaor",
+    "Summoner"
+  };
+
   public Save() { }
 
   /// <summary>
@@ -26,6 +59,12 @@ public class Save
   /// </summary>
   public Save(BinaryReader reader)
   {
+    reader.BaseStream.Seek(0x116, SeekOrigin.Begin);
+    Hour = reader.ReadByte();
+    reader.BaseStream.Seek(0x117, SeekOrigin.Begin);
+    Steps = reader.ReadByte();
+    reader.BaseStream.Seek(0x118, SeekOrigin.Begin);
+    Day = reader.ReadInt32();
     reader.BaseStream.Seek(0x140, SeekOrigin.Begin);
     Ental = reader.ReadInt32();
     reader.BaseStream.Seek(0x144, SeekOrigin.Begin);
@@ -42,16 +81,36 @@ public class Save
         Characters[ch] = character;
       }
     }
+    reader.BaseStream.Seek(0x2ADC, SeekOrigin.Begin);
+    for (var it = 0; it < 85; it += 1)
+    {
+      var item = new Item(reader);
+      Inventory[it] = item;
+    }
   }
 
   public void ApplyToSaveData(BinaryWriter writer)
   {
+    writer.BaseStream.Seek(0x116, SeekOrigin.Begin);
+    writer.Write((byte)Hour);
+    writer.BaseStream.Seek(0x117, SeekOrigin.Begin);
+    writer.Write((byte)Steps);
+    writer.BaseStream.Seek(0x118, SeekOrigin.Begin);
+    writer.Write(Day);
+    var effectiveDay = Day >= 365 ? Day - 365 : Day;
+    var month        = effectiveDay / 28;
+    Console.WriteLine($"You are setting the save's day to {Months[month]} {effectiveDay % 28 + 1}.");
     writer.BaseStream.Seek(0x140, SeekOrigin.Begin);
     writer.Write(Ental);
     foreach (var character in Characters)
     {
       if (character == null) { continue; }
       character.WriteToSaveData(writer);
+    }
+    writer.BaseStream.Seek(0x2ADC, SeekOrigin.Begin);
+    foreach (var item in Inventory)
+    {
+      item.WriteToSaveData(writer);
     }
   }
 
@@ -248,6 +307,13 @@ public class Save
           MasterSkillRanks.Add(Program.Names.PlayerSkill[masterStart + skill], masterSkillRanks[skill]);
         }
       }
+      else
+      {
+        for (var skill = 0; skill < 10; skill += 1)
+        {
+          MasterSkillRanks.Add($"Dummy {skill}", 0);
+        }
+      }
       var raceStart = RaceToSkillStart[Race];
       for (var skill = 0; skill < 24; skill += 1) 
       {
@@ -285,6 +351,30 @@ public class Save
         }
         Id = targetId;
       }
+    }
+  }
+
+  public class Item
+  {
+    private static int UseItemOffset = 924;
+    public short Id { get; init; }
+    public short Rank { get; init; }
+    public string Name => Id < UseItemOffset
+      ? Program.Names.EquipItem[Id]
+      : Program.Names.UseItem[Id - UseItemOffset];
+    
+    public Item() { }
+
+    public Item(BinaryReader reader)
+    {
+      Id = reader.ReadInt16();
+      Rank = reader.ReadInt16();
+    }
+
+    public void WriteToSaveData(BinaryWriter writer)
+    {
+      writer.Write(Id);
+      writer.Write(Rank);
     }
   }
 }
