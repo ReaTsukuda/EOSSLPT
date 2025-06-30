@@ -58,11 +58,13 @@ public partial class Update
 
   private readonly List<string> RemoveBreaksAfter =
   [
-    "<div class=\"quote rea\"",
-    "<div class=\"quote basic\"",
-    "<div class=\"quote enemy\"",
-    "<div class=\"quote gather\"",
-    "<div class=\"quote scene\"",
+    "rea\">",
+    "basic\">",
+    "enemy\">",
+    "gather\">",
+    "scene\">",
+    "simple\">",   // Scene box
+    "complete\">", // Also scene box
     "</ul><br>",
     "</ul>",
     "</li><br>",
@@ -252,7 +254,6 @@ public partial class Update
     TextBuffer = HandleFormattingTagsRhematic(TextBuffer);
     TextBuffer = ReplaceCommentaryTagsRhematic(TextBuffer);
     TextBuffer = RemoveUnnecessaryBreaksRhematic(TextBuffer);
-    var nextUpdateFormat = Headers.UncommentNextUpdate ? UncommentedNextUpdateFormat : NextUpdateFormat;
     // Processing functions end.
     var rhematicResult = rhematicTemplate
       .Replace("{DocumentTitle}", Headers.Title)
@@ -268,6 +269,8 @@ public partial class Update
     {
       rhematicResult = rhematicResult.Replace("../img", "../rimg");
     }
+    // Hack to fix unnecessary linebreaks when an update starts with a box.
+    rhematicResult = RemoveUnnecessaryBreaksRhematic(rhematicResult);
     File.WriteAllText(rhematicPath, rhematicResult);
   }
 
