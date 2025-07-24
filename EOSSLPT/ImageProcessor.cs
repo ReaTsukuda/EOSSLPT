@@ -20,7 +20,8 @@ public class ImageProcessor
   private static readonly string AvsLocation = "C:/EO5R/EO5R.avs";
   private static readonly string FfmpegExeLocation = "C:/Misc/ffmpeg/ffmpeg.exe";
   private static readonly string FfmpegArgsFormat =
-    "-i {0} -vcodec libwebp -filter:v fps=fps=30 -vf crop=400:240:0:0,trim=start_frame={1}:end_frame={2} -lossless 0 -compression_level 3 -q:v 80 -an -vsync 0 -s 400:240 -loop 0 {3} -y"; 
+    "-i {0} -vcodec libwebp -filter:v fps=fps=30 -vf crop=400:240:0:0,trim=start_frame={1}:end_frame={2} -lossless 0 " 
+    + "-compression_level 3 -q:v 80 -an -vsync 0 -s 400:240 -loop 0 {3} -y"; 
 
   public void AddRequest(Request request)
   {

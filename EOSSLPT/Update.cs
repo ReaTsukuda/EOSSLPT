@@ -584,7 +584,8 @@ public partial class Update
   }
 
   /// <summary>
-  /// Using the update name, and the optional file override, determines the path to the update file this replacer will be working on.
+  /// Using the update name, and the optional file override, determines the path to the update file this replacer will
+  /// be working on.
   /// </summary>
   private string DetermineFilePath(ReplaceOptions options)
   {
