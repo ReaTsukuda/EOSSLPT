@@ -4,7 +4,7 @@ namespace Shared;
 
 public static class BootConfig
 {
-  public static Dictionary<string, string> FromJson()
+  public static Dictionary<string, string> Load()
   {
     return JsonConvert.DeserializeObject<Dictionary<string, string>>(
              File.ReadAllText("Resources/BootConfig.json")) 

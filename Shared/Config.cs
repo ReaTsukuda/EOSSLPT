@@ -42,6 +42,12 @@ public class Config
   
   public string CitraSaveLocation { get; private set; }
   
+  [JsonProperty]
+  public string GameDataRoot { get; init; }
+  
+  [JsonProperty]
+  public List<ReplacementToken> RhematicTokens { get; init; }
+  
   /// <summary>
   /// Character portraits. No alterations made to names.
   /// </summary>
@@ -52,7 +58,7 @@ public class Config
   /// Character portraits from Sympathy. No alterations made to names.
   /// </summary>
   [JsonProperty]
-  private Dictionary<string, string> SympathyPortraits { get; init; }
+  private Dictionary<string, string>? SympathyPortraits { get; init; }
   
   /// <summary>
   /// Commentary portraits. No alterations made to names.
@@ -61,7 +67,7 @@ public class Config
   private Dictionary<string, string> CommentaryPortraits { get; init; }
 
   /// <summary>
-  /// Damage icons. Prefixed with "Damage".
+  /// Damage icons. Prefixed with "Dm".
   /// </summary>
   [JsonProperty]
   private Dictionary<string, string> DamageIcons { get; init; }
@@ -72,7 +78,7 @@ public class Config
   private static readonly string DamagePrefix = "Dm";
 
   /// <summary>
-  /// Disable icons. Prefixed with "Disable".
+  /// Disable icons. Prefixed with "Ds".
   /// </summary>
   [JsonProperty]
   private Dictionary<string, string> DisableIcons { get; init; }
@@ -138,7 +144,10 @@ public class Config
     SetSaveArchiveRootLiteralPath();
     SetCitraSaveLocationLiteralPath();
     AddEntries(CharacterPortraits, string.Empty);
-    AddEntries(SympathyPortraits, string.Empty);
+    if (SympathyPortraits != null)
+    {
+      AddEntries(SympathyPortraits, string.Empty);
+    }
     AddEntries(CommentaryPortraits, string.Empty);
     AddEntries(DamageIcons, DamagePrefix);
     AddEntries(DisableIcons, DisablePrefix);

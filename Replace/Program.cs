@@ -1,14 +1,24 @@
 ﻿using System.CommandLine;
-using System.CommandLine.Parsing;
-using System.Diagnostics.CodeAnalysis;
+using System.Runtime.Serialization;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Renci.SshNet;
+using Replace.UpdateReplacer;
 using Shared;
 
 namespace Replace;
 
 public static class Program
 {
+  public static ILoggerFactory LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
+    builder.AddSimpleConsole(options =>
+    {
+      options.SingleLine = true;
+      options.TimestampFormat = "[HH:mm:ss] ";
+    }));
+  
+  private static ILogger Logger = LoggerFactory.CreateLogger("Replace.Program");
+  
   private const string SftpHost = "rhematic.net";
   private const string SftpUsername = "realga";
   private const string SftpRoot = "/var/www/rhematic";
@@ -30,7 +40,9 @@ public static class Program
     "Time: CHANGEME\n" +
     "Participants: CHANGEME\n" +
     "(SceneHeadersEnd)";
-  
+
+  private const string SshKeyPassphraseEnvVarKey = "SSH_KEY_PASSPHRASE";
+
   static readonly Option<string> GameOption = new("--game", "-g")
   {
     Description = "The game whose config to load",
@@ -58,33 +70,67 @@ public static class Program
       if (parseResult.GetValue(GameOption) != null
           && parseResult.GetValue(UpdateNameOption) != null)
       {
+        ReplaceAndUpload(parseResult.GetValue(GameOption)!,
+          parseResult.GetValue(UpdateNameOption)!);
       }
       foreach (var parseError in parseResult.Errors)
       {
         Console.Error.WriteLine(parseError.Message);
       }
-      Console.WriteLine("Done.");
+      Logger.LogInformation("Done.");
     }
-    catch (InvalidOperationException e)
+    catch (FileNotFoundException e)
     {
-      Console.WriteLine(e.Message);
+      Logger.LogError(e.Message);
+    }
+    catch (Exception e)
+    {
+      Logger.LogError(e.Message);
+      throw;
     }
   }
 
-  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory,
-    bool uploadImages, string providedKeyPassphrase)
+  static void ReplaceAndUpload(string game, string updateName)
+  {
+    var bootConfig = BootConfig.Load();
+    if (!bootConfig.TryGetValue(game, out var gameConfigPath))
+    {
+      throw new ArgumentException($"No boot config entry for game: {game}");
+    }
+    var gameConfig = JsonConvert.DeserializeObject<Config>(File.ReadAllText(gameConfigPath));
+    if (gameConfig == null)
+    {
+      throw new SerializationException($"Unable to deserialize config for game: {game}");
+    }
+    Logger.LogInformation("{Game} config loaded.", game);
+    Logger.LogInformation("Replacing {UpdateName}.", updateName);
+    var updateText = LoadUpdate(gameConfig, updateName);
+    var update = new Update(updateText);
+  }
+
+  private static string LoadUpdate(Config gameConfig, string updateName)
+  {
+    var expectedUpdatePath = Path.Combine(gameConfig.UpdateRoot, updateName, $"{updateName}.txt");
+    return !File.Exists(expectedUpdatePath) 
+      ? throw new FileNotFoundException($"Could not find update, was expecting it at {expectedUpdatePath}") 
+      : File.ReadAllText(expectedUpdatePath);
+  }
+
+  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, bool uploadImages)
   {
     PrivateKeyFile privateKey;
-    var keyPassphrase = Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE") != null
-      ? Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE")
-      : providedKeyPassphrase;
+    if (!Environment.GetEnvironmentVariables().Contains(SshKeyPassphraseEnvVarKey))
+    {
+      throw new InvalidOperationException($"{SshKeyPassphraseEnvVarKey} is not in the env vars");
+    }
+    var keyPassphrase = Environment.GetEnvironmentVariable(SshKeyPassphraseEnvVarKey);
     try
     {
       privateKey = new PrivateKeyFile(string.Empty, keyPassphrase);
     }
     catch (InvalidOperationException)
     {
-      keyPassphrase = Environment.GetEnvironmentVariable("SSH_KEY_PASSPHRASE");
+      keyPassphrase = Environment.GetEnvironmentVariable(SshKeyPassphraseEnvVarKey);
       privateKey = new PrivateKeyFile(string.Empty, keyPassphrase);
     }
     var client = new SftpClient(SftpHost, SftpUsername, privateKey);
