@@ -1,6 +1,8 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EOSSLPT", "EOSSLPT\EOSSLPT.csproj", "{09FEC491-BE64-49C8-A0A6-7108BBC1866E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Replace", "Replace\Replace.csproj", "{09FEC491-BE64-49C8-A0A6-7108BBC1866E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared", "Shared\Shared.csproj", "{8EDDE9B6-5047-4F59-8FF9-8358BA4BAD84}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -12,5 +14,9 @@ Global
 		{09FEC491-BE64-49C8-A0A6-7108BBC1866E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{09FEC491-BE64-49C8-A0A6-7108BBC1866E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{09FEC491-BE64-49C8-A0A6-7108BBC1866E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8EDDE9B6-5047-4F59-8FF9-8358BA4BAD84}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8EDDE9B6-5047-4F59-8FF9-8358BA4BAD84}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8EDDE9B6-5047-4F59-8FF9-8358BA4BAD84}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8EDDE9B6-5047-4F59-8FF9-8358BA4BAD84}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

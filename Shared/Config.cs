@@ -1,10 +1,10 @@
 ﻿using System.Runtime.Serialization;
 using Newtonsoft.Json;
-
-namespace EOSSLPT;
+namespace Shared;
 
 /// <summary>
-/// All image paths are relative to eo4_lp/img, i.e. eo4_lp/img/Portraits/Party/Harper.webp's value is Portraits/Party/Harper.webp.
+/// All image paths are relative to the LP's img directory, i.e. eo4_lp/img/Portraits/Party/Harper.webp's value is
+/// Portraits/Party/Harper.webp.
 /// </summary>
 public class Config
 {

@@ -1,0 +1,98 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <LangVersion>latestmajor</LangVersion>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <OutputPath>C:\projects\EOSSLPT\Build\Debug</OutputPath>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+      <OutputPath>C:\projects\EOSSLPT\Build\Release</OutputPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Newtonsoft.Json" Version="13.0.4-beta1" />
+      <PackageReference Include="Shorthand.ImageSharp.WebP" Version="3.0.0-beta-1" />
+      <PackageReference Include="SixLabors.ImageSharp" Version="3.1.11" />
+      <PackageReference Include="SSH.NET" Version="2025.0.0" />
+      <PackageReference Include="System.CommandLine" Version="2.0.0-beta7.25380.108" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\enemydata.tbl">
+        <Link>Resources\EO4GameData\enemydata.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\enemygraphic.tbl">
+        <Link>Resources\EO4GameData\enemygraphic.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\equipitemcompound.tbl">
+        <Link>Resources\EO4GameData\equipitemcompound.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\equipitemtable.tbl">
+        <Link>Resources\EO4GameData\equipitemtable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\itemPoint.tbl">
+        <Link>Resources\EO4GameData\itemPoint.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\useitemcompound.tbl">
+        <Link>Resources\EO4GameData\useitemcompound.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\DataTables\useitemtable.tbl">
+        <Link>Resources\EO4GameData\useitemtable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\enemynametable.tbl">
+        <Link>Resources\EO4GameData\enemynametable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\enemyskillnametable.tbl">
+        <Link>Resources\EO4GameData\enemyskillnametable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\equipitemnametable.tbl">
+        <Link>Resources\EO4GameData\equipitemnametable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\limititemnametable.tbl">
+        <Link>Resources\EO4GameData\limititemnametable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\playerskillnametable.tbl">
+        <Link>Resources\EO4GameData\playerskillnametable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\useitemnametable.tbl">
+        <Link>Resources\EO4GameData\useitemnametable.tbl</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\..\Users\Realga\Dropbox\eo4_lp\SSLPTResources\NameTables\useitemnametableplural.tbl">
+        <Link>Resources\EO4GameData\useitemnametableplural.tbl</Link>
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Content>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="LibEtrian">
+        <HintPath>..\..\LibEtrian\LibEtrian\bin\Debug\net10.0\LibEtrian.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Shared\Shared.csproj" />
+    </ItemGroup>
+
+</Project>
