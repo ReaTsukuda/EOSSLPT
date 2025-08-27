@@ -5,6 +5,15 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <AssemblyName>II</AssemblyName>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <OutputPath>C:\projects\EOSSLPT\Build\Debug\</OutputPath>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+      <OutputPath>C:\projects\EOSSLPT\Build\Release\</OutputPath>
     </PropertyGroup>
 
     <ItemGroup>
@@ -23,5 +32,13 @@
         <HintPath>..\..\LibEtrian\LibEtrian\bin\Debug\net10.0\LibEtrian.dll</HintPath>
       </Reference>
     </ItemGroup>
+    
+    <PropertyGroup>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    </PropertyGroup>
 
+    <PropertyGroup>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    </PropertyGroup>
+    
 </Project>
