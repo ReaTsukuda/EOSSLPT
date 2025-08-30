@@ -39,7 +39,7 @@ public static class Util
       .ToDictionary();
   }
 
-  public static string FormatEnemySubsectionListString(string sectionString, string indentationToken)
+  private static string FormatEnemySubsectionListString(string sectionString, string indentationToken)
   {
     var indentationLevel = sectionString[..^sectionString.TrimStart().Length]
       .GroupBy(_ => indentationToken)

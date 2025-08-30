@@ -15,9 +15,11 @@ namespace EnemyInsert.Processors;
 
 public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, gameConfig)
 {
-  private static ILogger Logger = Program.LoggerFactory.CreateLogger<EO4Processor>();
+  private static readonly ILogger Logger = Program.LoggerFactory.CreateLogger<EO4Processor>();
   
   private readonly string DbPath = dbPath;
+
+  private readonly Config GameConfig = gameConfig;
 
   private const string ExcessiveNewlinePattern = "\r\n\r\n*";
 
@@ -83,7 +85,7 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     { 50, "Obtained by killing the enemy (u)on the first turn(/u)."},
     { 60, "Obtained if the conditional drop was not obtained." }
   };
-  
+
   public override void Process()
   {
     // Database setup.
@@ -150,20 +152,20 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
   private void LoadEnemySectionsFromDisk()
   {
     SpecialSections = Util.GetEnemyResourcesUsingRegex(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "Special"), 
+      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "Special"), 
       IndentationToken, 
       EnemyIdInParenthesesRegex());
     SkillSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillSimple"),
+      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "SkillSimple"),
       IndentationToken);
     SkillCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillComplete"),
+      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "SkillComplete"),
       IndentationToken);
     AiSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiSimple"),
+      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "AiSimple"),
       IndentationToken);
     AiCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiComplete"),
+      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "AiComplete"),
       IndentationToken);
   }
 
