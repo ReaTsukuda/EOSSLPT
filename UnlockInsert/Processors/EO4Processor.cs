@@ -14,10 +14,10 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
   
   private string DbPath = dbPath;
 
-  private List<UnlockEntryV2> EquipUnlocks = TableBuilder.BuildTable<UnlockEntryV2>(
+  private readonly List<UnlockEntryV2> EquipUnlocks = TableBuilder.BuildTable<UnlockEntryV2>(
     Path.Combine(gameConfig.GameDataRoot, "Item", "equipitemcompound.tbl"));
 
-  private List<UnlockEntryV2> UseUnlocks = TableBuilder.BuildTable<UnlockEntryV2>(
+  private readonly List<UnlockEntryV2> UseUnlocks = TableBuilder.BuildTable<UnlockEntryV2>(
     Path.Combine(gameConfig.GameDataRoot, "Item", "useitemcompound.tbl"));
 
   private readonly List<string> UseItemSources = File.ReadAllLines(
@@ -45,7 +45,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
   private const string SkipSecondKey = "SkipSecond";
   private const string SkipThirdKey = "SkipThird";
   private const string CostKey = "Cost";
-  private const string DummyString = "DUMMY";
+  private const string DummyString = "";
 
   public override void Process()
   {
@@ -132,7 +132,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       : EquipItems[unlockReq.i].BuyPrice;
     var all = $"Made from (iu)" +
               $"{GetUnlockComponentString(unlockReq.Item3[0].id, unlockReq.Item3[0].Item2)}(/iu) " +
-              $"({UseItemSources[unlockReq.Item3[0].id]}). Costs {cost} en.";
+              $"({UseItemSources[unlockReq.Item3[0].id]}).";
     var first = $"Made from (iu)" +
                 $"{GetUnlockComponentString(unlockReq.Item3[0].id, unlockReq.Item3[0].Item2)}(/iu).";
     var unlockReqResult = new Dictionary<string, string>

@@ -12,6 +12,7 @@ public partial class DynamicPlaceholder
     { "a", DynamicPlaceholderTypes.AnimatedImage },
     { "d", DynamicPlaceholderTypes.DirectImage },
     { "f", DynamicPlaceholderTypes.FrameImage },
+    { "n", DynamicPlaceholderTypes.EnemyGraphicImage },
     { "e", DynamicPlaceholderTypes.EnemyInsert },
     { "i", DynamicPlaceholderTypes.ItemInsert },
     { "g", DynamicPlaceholderTypes.GatherInsert },
@@ -25,6 +26,8 @@ public partial class DynamicPlaceholder
     { "u", 1 }, // Image ID
     { "a", 3 }, // Output filename, start frame, end frame
     { "d", 1 }, // Image name
+    { "f", 1 }, // Image frame
+    { "n", 1 }, // enemygraphic filename
     { "e", 1 }, // Enemy name
     { "i", 1 }, // Item name
     { "g", 3 }, // Floor, X sector, Y sector

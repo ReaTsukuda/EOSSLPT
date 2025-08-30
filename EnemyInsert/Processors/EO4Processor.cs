@@ -1,0 +1,190 @@
+﻿using System.Text.RegularExpressions;
+using Dapper;
+using LibEtrian;
+using LibEtrian.Enemy.EnemyData;
+using LibEtrian.Enemy.EnemyGraphic;
+using LibEtrian.Item;
+using LibEtrian.Text.Types;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+using Scriban;
+using Shared;
+using Shared.Inserts;
+
+namespace EnemyInsert.Processors;
+
+public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, gameConfig)
+{
+  private static ILogger Logger = Program.LoggerFactory.CreateLogger<EO4Processor>();
+  
+  private readonly string DbPath = dbPath;
+
+  private const string ExcessiveNewlinePattern = "\r\n\r\n*";
+
+  [GeneratedRegex(ExcessiveNewlinePattern)]
+  private partial Regex ExcessiveNewlineRegex();
+
+  private const string EnemyIdInParenthesesPattern = @"\(.*\)";
+
+  [GeneratedRegex(EnemyIdInParenthesesPattern)]
+  private partial Regex EnemyIdInParenthesesRegex();
+
+  private const string IndentationToken = "  ";
+
+  private readonly Template EnemyMarkupTemplate = Template.Parse(File.ReadAllText(
+    Path.Combine(gameConfig.SslptDataRoot, "EnemyTemplate.txt")));
+
+  private readonly Table EnemyNames = new(
+    Path.Combine(gameConfig.GameDataRoot, "Monster", "Table", "enemynametable.tbl"));
+
+  private readonly List<EnemyDataV1> Enemies = TableBuilder.BuildTable<EnemyDataV1>(
+    Path.Combine(gameConfig.GameDataRoot, "Monster", "Table", "enemydata.tbl"));
+
+  private readonly List<EnemyGraphicEntryV2> EnemyGraphicTable = TableBuilder.BuildTable<EnemyGraphicEntryV2>(
+    Path.Combine(gameConfig.GameDataRoot, "Monster", "Table", "enemygraphic.tbl"));
+
+  private readonly List<UnlockEntryV2> EquipUnlocks = TableBuilder.BuildTable<UnlockEntryV2>(
+    Path.Combine(gameConfig.GameDataRoot, "Item", "equipitemcompound.tbl"));
+
+  private readonly List<UnlockEntryV2> UseUnlocks = TableBuilder.BuildTable<UnlockEntryV2>(
+    Path.Combine(gameConfig.GameDataRoot, "Item", "useitemcompound.tbl"));
+
+  private Dictionary<S32, ItemInsert> EquipInserts = null!;
+  private Dictionary<S32, UnlockInsert> EquipUnlockInserts = null!;
+  private Dictionary<S32, ItemInsert> UseInserts = null!;
+  private Dictionary<S32, UnlockInsert> UseUnlockInserts = null!;
+  private Dictionary<S32, string> SpecialSections = null!;
+  private Dictionary<S32, string> SkillSimpleSections = null!;
+  private Dictionary<S32, string> SkillCompleteSections = null!;
+  private Dictionary<S32, string> AiSimpleSections = null!;
+  private Dictionary<S32, string> AiCompleteSections = null!;
+  private Dictionary<S32, string> DropSections = null!;
+
+  private readonly Dictionary<S32, string> ConditionalDropStrings = new()
+  {
+    { 4, "Obtained by killing the enemy with (u)non-elemental damage(/u)." },
+    { 8, "Obtained by killing the enemy with (u)cut damage(/u)." },
+    { 12, "Obtained by killing the enemy with (u)bash damage(/u)." },
+    { 14, "Obtained by killing the enemy with (u)fire damage(/u)." },
+    { 16, "Obtained by killing the enemy with (u)ice damage(/u)." },
+    { 18, "Obtained by killing the enemy with (u)volt damage(/u)." },
+    { 20, "Obtained by killing the enemy (u)while it is afflicted with poison(/u)." },
+    { 22, "Obtained by killing the enemy with (u)poison damage(/u)." },
+    { 24, "Obtained by killing the enemy (u)while it is afflicted with paralysis(/u)." },
+    { 28, "Obtained by killing the enemy (u)while it is afflicted with panic(/u)." },
+    { 32, "Obtained by killing the enemy with (u)curse damage(/u)." },
+    { 34, "Obtained by killing the enemy (u)while it is afflicted with sleep(/u)." },
+    { 38, "Obtained by (u)petrifying(/u) the enemy." },
+    { 40, "Obtained by (u)instantly killing(/u) the enemy." },
+    { 42, "Obtained by killing the enemy (u)while its head is bound(/u)." },
+    { 44, "Obtained by killing the enemy (u)while its arms are bound(/u)." },
+    { 46, "Obtained by killing the enemy (u)while its legs are bound(/u)." },
+    // This one is technically variable, but the only enemy with it, Berserker King, has an arg of 1.
+    { 50, "Obtained by killing the enemy (u)on the first turn(/u)."},
+    { 60, "Obtained if the conditional drop was not obtained." }
+  };
+  
+  public override void Process()
+  {
+    // Database setup.
+    using var connection = new SqliteConnection($"Data Source={DbPath}");
+    connection.Open();
+    // A bunch of loading from other sources, be it the db or disk.
+    LoadCachedInserts(connection);
+    LoadEnemySectionsFromDisk();
+    DropSections = Enemies
+      .Select((e, i) => (e, i))
+      .ToDictionary(et => et.i, et => DropWriteupFormatter.GetDropWriteups(
+        et.e.Drops, EquipUnlocks, UseUnlocks, EquipInserts, UseInserts, EquipUnlockInserts, UseUnlockInserts, 
+        ConditionalDropStrings));
+    // Debug stuff. Will be removed later.
+    var enemyWriteups = Enemies
+      .Select((e, i) => (i, GetEnemyWriteup(i, e)))
+      .ToList();
+  }
+
+  private void LoadEnemySectionsFromDisk()
+  {
+    SpecialSections = Util.GetEnemyResourcesUsingRegex(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "Special"), 
+      IndentationToken, 
+      EnemyIdInParenthesesRegex());
+    SkillSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillSimple"),
+      IndentationToken);
+    SkillCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillComplete"),
+      IndentationToken);
+    AiSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiSimple"),
+      IndentationToken);
+    AiCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiComplete"),
+      IndentationToken);
+  }
+
+  private void LoadCachedInserts(SqliteConnection connection)
+  {
+    var sqlQuery = "SELECT * FROM EquipItems";
+    EquipInserts = connection.Query<ItemInsert>(sqlQuery)
+      .Select(ii => new { ii.ItemId, ii })
+      .ToDictionary(ii => ii.ItemId, ii => ii.ii);
+    sqlQuery = "SELECT * FROM EquipUnlock";
+    EquipUnlockInserts = connection.Query<UnlockInsert>(sqlQuery)
+      .Select(ui => new { ui.ItemId, ui })
+      .ToDictionary(ui => ui.ItemId, ui => ui.ui);
+    sqlQuery = "SELECT * FROM UseItems";
+    UseInserts = connection.Query<ItemInsert>(sqlQuery)
+      .Select(ii => new { ii.ItemId, ii })
+      .ToDictionary(ii => ii.ItemId, ii => ii.ii);
+    sqlQuery = "SELECT * FROM UseUnlock";
+    UseUnlockInserts = connection.Query<UnlockInsert>(sqlQuery)
+      .Select(ui => new { ui.ItemId, ui })
+      .ToDictionary(ui => ui.ItemId, ui => ui.ui);
+  }
+
+  private string GetEnemyWriteup(S32 enemyId, EnemyDataV1 enemy)
+  {
+    // Check for LR.
+    var lethalResistanceLevel = 0;
+    for (var i = 15; i > 11; i -= 1)
+    {
+      if (!enemy.Vulnerabilities.InstantDeath.IsBitSet(i)) { continue; }
+      lethalResistanceLevel = i - 11;
+      break;
+    }
+    // Render template.
+    var hasDrops = DropSections.TryGetValue(enemyId, out var drops)
+      && !string.IsNullOrWhiteSpace(drops);
+    var hasSpecial = SpecialSections.TryGetValue(enemyId, out var special);
+    var hasSkillsSimple = SkillSimpleSections.TryGetValue(enemyId, out var skillsSimple);
+    var hasSkillsComplete = SkillCompleteSections.TryGetValue(enemyId, out var skillsComplete);
+    var hasAiSimple = AiSimpleSections.TryGetValue(enemyId, out var aiSimple);
+    var hasAiComplete = AiCompleteSections.TryGetValue(enemyId, out var aiComplete);
+    var rawRender = EnemyMarkupTemplate.Render(new
+    {
+      Enemy = enemy,
+      EnemyGraphic = EnemyGraphicTable[enemy.InternalOrder].ModelFilename.Replace(".bam", string.Empty),
+      EnemyName = EnemyNames[enemyId],
+      HasLethalResistance = lethalResistanceLevel != 0,
+      LethalResistanceLevel = lethalResistanceLevel.ToString(),
+      HasSpecialSection = hasSpecial,
+      SpecialString = special,
+      HasSkillsSection = hasSkillsSimple || hasSkillsComplete,
+      SkillsSimpleString = skillsSimple ?? string.Empty,
+      SkillsCompleteString = skillsComplete ?? string.Empty,
+      HasAiSection = hasAiSimple || hasAiComplete,
+      AiSimpleString = aiSimple ?? string.Empty,
+      AiCompleteString = aiComplete ?? string.Empty,
+      HasDropsSection = hasDrops,
+      DropsString = drops
+    });
+    var result = rawRender;
+    // Remove excessive newlines from how Scriban handles conditionals and blank space.
+    while (ExcessiveNewlineRegex().IsMatch(result))
+    {
+      result = ExcessiveNewlineRegex().Replace(result, "\r\n");
+    }
+    return result;
+  }
+}

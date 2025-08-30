@@ -21,10 +21,14 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="Dapper" Version="2.1.66" />
+      <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-preview.7.25380.108" />
+      <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0-preview.7.25380.108" />
       <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0-preview.7.25380.108" />
       <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.0-preview.7.25380.108" />
       <PackageReference Include="SQLite" Version="3.13.0" />
       <PackageReference Include="System.CommandLine" Version="2.0.0-beta7.25380.108" />
+      <PackageReference Include="Z.Dapper.Plus" Version="8.0.1" />
     </ItemGroup>
 
     <ItemGroup>

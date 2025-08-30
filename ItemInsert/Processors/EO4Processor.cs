@@ -1,28 +1,35 @@
-﻿using System.Collections;
-using System.Data;
-using System.Text;
-using LibEtrian;
+﻿using LibEtrian;
 using LibEtrian.Item;
 using LibEtrian.Item.Equip;
 using LibEtrian.Text.Types;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
 using Shared;
+using Z.Dapper.Plus;
 
 namespace ItemInsert.Processors;
 
 public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, gameConfig)
 {
-  private string DbPath = dbPath;
-  private List<UseItem> UseItems = TableBuilder.BuildTable<UseItem>(
+  private static readonly ILogger Logger = Program.LoggerFactory.CreateLogger<EO4Processor>();
+
+  private readonly string DbPath = dbPath;
+
+  private readonly List<UseItem> UseItems = TableBuilder.BuildTable<UseItem>(
     Path.Combine(gameConfig.GameDataRoot, "Item", "useitemtable.tbl"));
-  private List<EquipItemV2> EquipItems = TableBuilder.BuildTable<EquipItemV2>(
+
+  private readonly List<EquipItemV2> EquipItems = TableBuilder.BuildTable<EquipItemV2>(
     Path.Combine(gameConfig.GameDataRoot, "Item", "equipitemtable.tbl"));
 
-  private Table PlayerSkillNameTable = new(
+  private readonly Table PlayerSkillNameTable = new(
     Path.Combine(gameConfig.GameDataRoot, "Skill", "playerskillnametable.tbl"));
-  private Table UseItemNames = new(
+
+  private readonly Table UseItemNames = new(
     Path.Combine(gameConfig.GameDataRoot, "Item", "useitemnametable.tbl"));
-  private Table EquipItemNames = new(
+
+  private readonly Table EquipItemNames = new(
     Path.Combine(gameConfig.GameDataRoot, "Item", "equipitemnametable.tbl"));
+
   private readonly List<string> UseItemExplain = File.ReadAllLines(
     Path.Combine(gameConfig.SslptDataRoot, "UseItemExplain.txt")).ToList();
 
@@ -52,17 +59,87 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     { (S32)Math.Pow(2, 8), "Bushi" },
     { (S32)Math.Pow(2, 9), "Imperial" }
   };
-  
-  private const S32 IsGoldBit = 8;
-  private const S32 ForceBagIconBit = 25;
+
+  private static readonly Dictionary<S32, string> EquipmentTypeStrings = new()
+  {
+    { 0, "Null" },
+    { 1, "Sword" },
+    { 2, "Katana" },
+    { 3, "Drive Blade" },
+    { 4, "Dagger" },
+    { 5, "Rapier" },
+    { 6, "Bow" },
+    { 8, "Mace" },
+    { 9, "Staff" },
+    { 11, "Heavy Armor" },
+    { 12, "Light Armor" },
+    { 13, "Cloth Armor" },
+    { 14, "Shield" },
+    { 15, "Helmet" },
+    { 16, "Glove" },
+    { 17, "Boot" },
+    { 18, "Accessory" }
+  };
+
+  private const S32 EquipIsGoldBit = 5;
+  private const S32 UseIsGoldBit = 8;
+  private const S32 UseForceBagIconBit = 25;
 
   public override void Process()
   {
-    var useItemStrings = GetUseItemStrings();
-    var equipItemStrings = GetEquipItemStrings();
+    DapperPlusManager.Entity<Shared.Inserts.ItemInsert>()
+      .Map(ii => ii.ItemId, "ItemId")
+      .AutoMap();
+    var useItemInserts = GetUseItemStrings();
+    var equipItemInserts = GetEquipItemStrings();
+    // Database manipulation.
+    using var connection = new SqliteConnection($"Data Source={DbPath}");
+    connection.Open();
+    var command = connection.CreateCommand();
+    command.CommandText = "BEGIN";
+    command.ExecuteNonQuery();
+    // Clear tables first.
+    command = connection.CreateCommand();
+    command.CommandText = "DELETE FROM EquipItems;";
+    command.ExecuteNonQuery();
+    command = connection.CreateCommand();
+    command.CommandText = "DELETE FROM UseItems;";
+    command.ExecuteNonQuery();
+    // Writing equip items.
+    Logger.LogInformation("Creating equip item insert operations.");
+    foreach (var equipInsert in equipItemInserts)
+    {
+      command = connection.CreateCommand();
+      command.CommandText = "INSERT INTO EquipItems VALUES($ItemId, $Name, $Icon, $Explain, $Money)";
+      command.Parameters.AddWithValue("$ItemId", equipInsert.ItemId);
+      command.Parameters.AddWithValue("$Name", equipInsert.Name);
+      command.Parameters.AddWithValue("$Icon", equipInsert.Icon);
+      command.Parameters.AddWithValue("$Explain", equipInsert.Explain);
+      command.Parameters.AddWithValue("$Money", equipInsert.Money);
+      command.ExecuteNonQuery();
+    }
+    // Writing use items.
+    Logger.LogInformation("Creating use item insert operations.");
+    DapperPlusManager.Entity<Shared.Inserts.ItemInsert>().Table("UseItems");
+    foreach (var useInsert in useItemInserts)
+    {
+      command = connection.CreateCommand();
+      command.CommandText = "INSERT INTO UseItems VALUES($ItemId, $Name, $Icon, $Explain, $Money)";
+      command.Parameters.AddWithValue("$ItemId", useInsert.ItemId);
+      command.Parameters.AddWithValue("$Name", useInsert.Name);
+      command.Parameters.AddWithValue("$Icon", useInsert.Icon);
+      command.Parameters.AddWithValue("$Explain", useInsert.Explain);
+      command.Parameters.AddWithValue("$Money", useInsert.Money);
+      command.ExecuteNonQuery();
+    }
+    command = connection.CreateCommand();
+    command.CommandText = "END";
+    command.ExecuteNonQuery();
+    Logger.LogInformation("Wrote transaction to table.");
+    connection.Close();
   }
 
-  private List<string> GetUseItemStrings()
+  private List<Shared.Inserts.ItemInsert> GetUseItemStrings()
   {
     var useItemsWithMetadata = UseItems
       .Select((ui, i) => (ui, i))
@@ -77,39 +154,47 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
         return (uit.i, uit.ui, name, explain);
       });
     return (from item in useItemsWithMetadata
-        let iconType = item.i <= 400 || item.ui.Flags.IsBitSet(ForceBagIconBit)
+        let iconType = item.i <= 400 || item.ui.Flags.IsBitSet(UseForceBagIconBit)
           ? "Bag"
           : "Potion"
-        let goldString = item.ui.Flags.IsBitSet(IsGoldBit)
+        let goldString = item.ui.Flags.IsBitSet(UseIsGoldBit)
           ? "Gold"
           : string.Empty
-        let itemIcon = $"[Eq{iconType}{goldString}]"
-        select item.explain != string.Empty
-          ? $"{itemIcon} (b){item.name}(/b) (u)({item.explain})(/u)"
-          : $"{itemIcon} (b){item.name}(/b)")
+        let itemIcon = $"Eq{iconType}{goldString}"
+        let isMaterial = item.i <= 400
+        let moneyString = isMaterial
+          ? $"Sells for {item.ui.SellPrice} en."
+          : $"Costs {item.ui.BuyPrice} en."
+        select new Shared.Inserts.ItemInsert(item.i, item.name, itemIcon, item.explain, moneyString))
       .ToList();
   }
 
-  private List<string> GetEquipItemStrings()
+  private List<Shared.Inserts.ItemInsert> GetEquipItemStrings()
   {
-    var equipItemsWithMetadata = EquipItems
-      .Select((ei, i) => (ei: ei, i))
+    return EquipItems
+      .Select((ei, i) => (ei, i))
       .Select(eit =>
       {
         var name = eit.i < EquipItemNames.Count
           ? EquipItemNames[eit.i]
           : $"Item {eit.i}";
         return (eit.i, eit.ei, name);
-      });
-    foreach (var test in equipItemsWithMetadata)
-    {
-      GetEquipItemEffect(test.ei);
-    }
-    var equipItemsWithStrings = equipItemsWithMetadata
-      .Select(eit => (eit.i, eit.name, GetEquipItemEffect(eit.ei)));
-    File.WriteAllLines("C:/Users/Realga/Desktop/Debug.txt", equipItemsWithStrings
-      .Select(eit => $"{eit.name}\n  {eit.Item3}\n"));
-    return null;
+      })
+      .Select(eit => new Shared.Inserts.ItemInsert(
+        eit.i,
+        eit.name,
+        GetEquipIcon(eit.ei),
+        GetEquipItemEffect(eit.ei),
+        $"Costs {eit.ei.BuyPrice} en."))
+      .ToList();
+  }
+
+  private static string GetEquipIcon(EquipItemV2 item)
+  {
+    var gold = item.Flags.IsBitSet(EquipIsGoldBit)
+      ? "Gold"
+      : string.Empty;
+    return $"Eq{EquipmentTypeStrings[item.Type].Replace(" ", string.Empty)}{gold}";
   }
 
   private string GetEquipItemEffect(EquipItemV2 item)
@@ -124,6 +209,11 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     else if (item.Def != 0)
     {
       components.Add($"{item.Def} DEF");
+    }
+    // Base accuracy, if it's not the global value.
+    if (isWeapon && item.BaseAccuracy != ExpectedBaseAccuracy)
+    {
+      components.Add($"{item.BaseAccuracy}% Base Accuracy");
     }
     // No need to deal with vuln modifiers for EO4. The only equipment with non-zero values for any of those is
     // debug stuff.
@@ -158,12 +248,45 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     var openForgeSlots = item.ForgeCount;
     if (openForgeSlots > 0)
     {
-      components.Add($"{openForgeSlots} Slots");
+      var slotString = openForgeSlots == 1
+        ? "Slot"
+        : "Slots";
+      components.Add($"{openForgeSlots} {slotString}");
     }
     // Next, accumulating the count of each forge type.
     components.AddRange(item.PresetForges
-      .Where(f => f != 0)
-      .GroupBy(f => f)
+      .GroupBy(f => f switch
+      {
+        // All of this pattern matching replaces an identical amount of instances of phys/elem forges with one hack
+        // forge type, in order to collapse cut + stab + bash resist into phys resist and fire + ice + volt into
+        // elem resist.
+        0x0E => item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x0F).Count()
+                && item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x10).Count()
+          ? 0x23
+          : 0x0E,
+        0x0F => item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x0F).Count()
+                && item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x10).Count()
+          ? 0x00
+          : 0x0F,
+        0x10 => item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x0F).Count()
+                && item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x10).Count()
+          ? 0x00
+          : 0x10,
+        0x1F => item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x20).Count()
+                && item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x21).Count()
+          ? 0x22
+          : 0x1F,
+        0x20 => item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x20).Count()
+                && item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x21).Count()
+          ? 0x00
+          : 0x20,
+        0x21 => item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x20).Count()
+                && item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x21).Count()
+          ? 0x00
+          : 0x21,
+        _ => f
+      })
+      .Where(f => f.Key != 0x0)
       .Select(ft => GetForgeEffectString(ft.Key, ft.Count(), item.Atk > 0)));
     components.Add(string.Join(", ", statModifierStrings));
     // Skill.
@@ -176,8 +299,8 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     // Clear out any empty components before joining everything.
     components.RemoveAll(string.IsNullOrWhiteSpace);
     return !isWeapon && isExclusive
-     ? $"{ExclusiveEquipClassNames[item.CanEquip]} Only; {string.Join(", ", components)}"
-     : string.Join(", ", components);
+      ? $"{ExclusiveEquipClassNames[item.CanEquip]} Only; {string.Join(", ", components)}"
+      : string.Join(", ", components);
   }
 
   private static string GetForgeEffectString(S32 forgeType, S32 count, bool isWeapon)
@@ -230,6 +353,8 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       0x1F => $"{damageEffect}% Cut {imbueString}",
       0x20 => $"{damageEffect}% Bash {imbueString}",
       0x21 => $"{damageEffect}% Stab {imbueString}",
+      0x22 => $"{damageEffect}% Phys {imbueString}",
+      0x23 => $"{damageEffect}% Elem {imbueString}",
       _    => $"!!! 0x{forgeType:X2} x{count} !!!"
     };
   }

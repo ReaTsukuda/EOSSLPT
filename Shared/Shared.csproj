@@ -15,6 +15,12 @@
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
     </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="LibEtrian">
+        <HintPath>..\..\LibEtrian\LibEtrian\bin\Debug\net10.0\LibEtrian.dll</HintPath>
+      </Reference>
+    </ItemGroup>
     
     <PropertyGroup>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
