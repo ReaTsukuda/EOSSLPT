@@ -90,37 +90,41 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     using var connection = new SqliteConnection($"Data Source={DbPath}");
     connection.Open();
     // A bunch of loading from other sources, be it the db or disk.
+    Logger.LogInformation("Loading inserts from database.");
     LoadCachedInserts(connection);
+    Logger.LogInformation("Loading enemy sections from disk.");
     LoadEnemySectionsFromDisk();
+    Logger.LogInformation("Loading drops.");
     DropSections = Enemies
       .Select((e, i) => (e, i))
       .ToDictionary(et => et.i, et => DropWriteupFormatter.GetDropWriteups(
         et.e.Drops, EquipUnlocks, UseUnlocks, EquipInserts, UseInserts, EquipUnlockInserts, UseUnlockInserts, 
         ConditionalDropStrings));
-    // Debug stuff. Will be removed later.
-    var enemyWriteups = Enemies
-      .Select((e, i) => (i, GetEnemyWriteup(i, e)))
-      .ToList();
-  }
-
-  private void LoadEnemySectionsFromDisk()
-  {
-    SpecialSections = Util.GetEnemyResourcesUsingRegex(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "Special"), 
-      IndentationToken, 
-      EnemyIdInParenthesesRegex());
-    SkillSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillSimple"),
-      IndentationToken);
-    SkillCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillComplete"),
-      IndentationToken);
-    AiSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiSimple"),
-      IndentationToken);
-    AiCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
-      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiComplete"),
-      IndentationToken);
+    // Enemy insert transaction. Clear tables first.
+    Logger.LogInformation("Creating enemy insert transaction.");
+    var command = connection.CreateCommand();
+    command.CommandText = "DELETE FROM EnemyInserts;";
+    command.ExecuteNonQuery();
+    command = connection.CreateCommand();
+    command.CommandText = "BEGIN";
+    command.ExecuteNonQuery();
+    // Prepare each enemy insert.
+    Logger.LogInformation("Generating writeups and preparing insert objects.");
+    foreach (var enemyInsert in Enemies
+               .Select((e, i) => (i, GetEnemyWriteup(i, e)))
+               .Select(et => new Shared.Inserts.EnemyInsert(et.i, et.Item2)))
+    {
+      command = connection.CreateCommand();
+      command.CommandText = "INSERT INTO EnemyInserts VALUES ($EnemyId, $Text)";
+      command.Parameters.AddWithValue("$EnemyId", enemyInsert.EnemyId);
+      command.Parameters.AddWithValue("$Text", enemyInsert.Text);
+      command.ExecuteNonQuery();
+    }
+    // Execute transaction.
+    command = connection.CreateCommand();
+    command.CommandText = "END";
+    command.ExecuteNonQuery();
+    Logger.LogInformation("Executed transaction successfully.");
   }
 
   private void LoadCachedInserts(SqliteConnection connection)
@@ -141,6 +145,26 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     UseUnlockInserts = connection.Query<UnlockInsert>(sqlQuery)
       .Select(ui => new { ui.ItemId, ui })
       .ToDictionary(ui => ui.ItemId, ui => ui.ui);
+  }
+
+  private void LoadEnemySectionsFromDisk()
+  {
+    SpecialSections = Util.GetEnemyResourcesUsingRegex(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "Special"), 
+      IndentationToken, 
+      EnemyIdInParenthesesRegex());
+    SkillSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillSimple"),
+      IndentationToken);
+    SkillCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "SkillComplete"),
+      IndentationToken);
+    AiSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiSimple"),
+      IndentationToken);
+    AiCompleteSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
+      Path.Combine(gameConfig.SslptDataRoot, "Enemy", "AiComplete"),
+      IndentationToken);
   }
 
   private string GetEnemyWriteup(S32 enemyId, EnemyDataV1 enemy)

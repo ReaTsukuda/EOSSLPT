@@ -4,7 +4,6 @@ namespace Shared.Inserts;
 
 public class ItemInsert
 {
-  [Key]
   public S32 ItemId { get; }
   public string Name { get; }
   public string Icon { get; }
