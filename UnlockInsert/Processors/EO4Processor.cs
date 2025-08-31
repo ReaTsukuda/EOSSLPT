@@ -97,6 +97,11 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     List<string> names,
     bool useTable = false)
   {
+    // Fixes an inconsistency between game logic and reasonable logic where the game skips over the first dummy use
+    // item in the use unlock table.
+    var unlockIdOffset = useTable
+      ? 1
+      : 0;
     // This resolves the unlock table into an enumerable of (ItemId, Name, Unlocks).
     var unlockReqs = unlocks
       .Select((ue, i) =>
@@ -113,13 +118,13 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       .ToList();
     var result = unlockReqs
       .Where(ur => ur.Item3.Count == 1)
-      .Select(ur => (ur.i, GetSingleUnlockString(ur, useTable))).ToList();
+      .Select(ur => (ur.i + unlockIdOffset, GetSingleUnlockString(ur, useTable))).ToList();
     result.AddRange(unlockReqs
       .Where(ur => ur.Item3.Count == 2)
-      .Select(ur => (ur.i, GetDoubleUnlockString(ur, useTable))));
+      .Select(ur => (ur.i + unlockIdOffset, GetDoubleUnlockString(ur, useTable))));
     result.AddRange(unlockReqs
       .Where(ur => ur.Item3.Count == 3)
-      .Select(ur => (ur.i, GetTripleUnlockString(ur, useTable))));
+      .Select(ur => (ur.i + unlockIdOffset, GetTripleUnlockString(ur, useTable))));
     return result;
   }
 

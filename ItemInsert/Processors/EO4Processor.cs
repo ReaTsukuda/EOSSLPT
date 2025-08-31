@@ -82,7 +82,8 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
   };
 
   private const S32 EquipIsGoldBit = 5;
-  private const S32 UseIsGoldBit = 8;
+  private const S32 PotionIsGoldBit = 8;
+  private const S32 BagIsGoldBit = 21;
   private const S32 UseForceBagIconBit = 25;
 
   public override void Process()
@@ -157,7 +158,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
         let iconType = item.i <= 400 || item.ui.Flags.IsBitSet(UseForceBagIconBit)
           ? "Bag"
           : "Potion"
-        let goldString = item.ui.Flags.IsBitSet(UseIsGoldBit)
+        let goldString = item.ui.Flags.IsBitSet(PotionIsGoldBit) || item.ui.Flags.IsBitSet(BagIsGoldBit)
           ? "Gold"
           : string.Empty
         let itemIcon = $"Eq{iconType}{goldString}"

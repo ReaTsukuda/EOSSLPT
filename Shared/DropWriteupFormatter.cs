@@ -14,7 +14,7 @@ public static class DropWriteupFormatter
     Dictionary<S32, ItemInsert> useInserts,
     Dictionary<S32, UnlockInsert> equipUnlockInserts,
     Dictionary<S32, UnlockInsert> useUnlockInserts,
-    Dictionary<S32, string> conditionalDropStrings)
+    Dictionary<S32, string>? conditionalDropStrings)
   {
     return string.Concat(drops
       .Where(d => d.ItemId != 0)
@@ -22,19 +22,19 @@ public static class DropWriteupFormatter
         useUnlockInserts, conditionalDropStrings)));
   }
 
-  public static string GetDropWriteup(Drop drop,
+  private static string GetDropWriteup(Drop drop,
     List<UnlockEntryV2> equipUnlocks,
     List<UnlockEntryV2> useUnlocks,
     Dictionary<S32, ItemInsert> equipInserts,
     Dictionary<S32, ItemInsert> useInserts,
     Dictionary<S32, UnlockInsert> equipUnlockInserts,
     Dictionary<S32, UnlockInsert> useUnlockInserts,
-    Dictionary<S32, string> conditionalDropStrings)
+    Dictionary<S32, string>? conditionalDropStrings)
   {
     var resultBuilder = new StringBuilder();
     var itemInsert = useInserts[drop.ItemId - 924];
     // Don't need to account for an extant Explain, since materials never have one.
-    if (drop.RequirementType != 0)
+    if (conditionalDropStrings != null && drop.RequirementType != 0)
     {
       resultBuilder.Append($"(li)[{itemInsert.Icon}] (b){itemInsert.Name}(/b): " +
                            $"{drop.Chance}% chance. {conditionalDropStrings[drop.RequirementType]}" +
@@ -65,7 +65,7 @@ public static class DropWriteupFormatter
     equipItemsMade.ForEach(uet => resultBuilder.Append(
       GetUnlockWriteup((uet.ue, uet.i), equipInserts, equipUnlockInserts, useItemId)));
     useItemsMade.ForEach(uet => resultBuilder.Append(
-      GetUnlockWriteup((uet.ue, uet.i), useInserts, useUnlockInserts, useItemId)));
+      GetUnlockWriteup((uet.ue, uet.i + 1), useInserts, useUnlockInserts, useItemId)));
     resultBuilder.Append("(/ul)");
     return resultBuilder.ToString();
   }
@@ -77,12 +77,6 @@ public static class DropWriteupFormatter
     U16 useItemId)
   {
     var insert = itemInserts[unlockTuple.i];
-    // Hack. I think the game handles Formaldehyde weirdly, it's item ID 454 but the unlock table treats it as item ID
-    // 453.
-    if (insert.Name == "ダミー")
-    {
-      insert = itemInserts[unlockTuple.i + 1];
-    }
     var equipUnlockInsert = unlockInserts[unlockTuple.i];
     var madeFrom = Array.IndexOf(unlockTuple.ue.ItemIds, useItemId) switch
     {
@@ -91,6 +85,8 @@ public static class DropWriteupFormatter
       2 => equipUnlockInsert.SkipThird,
       _ => equipUnlockInsert.All
     };
+    // Hack for EO4.
+    if (insert.Name.Contains("Ancient ")) { return string.Empty; }
     return !string.IsNullOrWhiteSpace(insert.Explain)
       ? $"(li)[{insert.Icon}] (b){insert.Name}(/b) ((u){insert.Explain}(/u)): " +
         $"{madeFrom} {insert.Money}(/li)"

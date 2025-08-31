@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ItemInsert", "ItemInsert\It
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UnlockInsert", "UnlockInsert\UnlockInsert.csproj", "{4F851495-F893-4204-ADDA-498135585516}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GatherInsert", "GatherInsert\GatherInsert.csproj", "{4D48F359-8EB1-47D1-A678-A64606EAA996}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +38,9 @@ Global
 		{4F851495-F893-4204-ADDA-498135585516}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4F851495-F893-4204-ADDA-498135585516}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4F851495-F893-4204-ADDA-498135585516}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -21,14 +21,10 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
 
   private readonly Config GameConfig = gameConfig;
 
-  private const string ExcessiveNewlinePattern = "\r\n\r\n*";
-
-  [GeneratedRegex(ExcessiveNewlinePattern)]
+  [GeneratedRegex("\r\n\r\n*")]
   private partial Regex ExcessiveNewlineRegex();
 
-  private const string EnemyIdInParenthesesPattern = @"\(.*\)";
-
-  [GeneratedRegex(EnemyIdInParenthesesPattern)]
+  [GeneratedRegex(@"\(.*\)")]
   private partial Regex EnemyIdInParenthesesRegex();
 
   private const string IndentationToken = "  ";
