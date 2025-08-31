@@ -46,6 +46,7 @@ public partial class DynamicPlaceholder
   
   public DynamicPlaceholderTypes Type { get; }
   public string[] Args { get; }
+  public override string ToString() => $"{Type.ToString()} ({string.Join(", ", Args)})";
   
   public DynamicPlaceholder(string rawText)
   {

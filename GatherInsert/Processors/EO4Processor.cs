@@ -37,17 +37,36 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     // Database setup.
     using var connection = new SqliteConnection($"Data Source={DbPath}");
     connection.Open();
+    Logger.LogInformation("Loading inserts from database.");
     LoadCachedInserts(connection);
-    var debug = GatherPoints
+    var gatherInsertsByPoint = GatherPoints
       .Select(GetGatherPointStrings);
-    using var output = new StreamWriter(new FileStream("C:/Users/Realga/Desktop/Debug.txt", FileMode.Create));
-    foreach (var point in debug)
+    // Enemy insert transaction. Clear tables first.
+    Logger.LogInformation("Creating gather insert transaction.");
+    var command = connection.CreateCommand();
+    command.CommandText = "DELETE FROM GatherInserts;";
+    command.ExecuteNonQuery();
+    command = connection.CreateCommand();
+    command.CommandText = "BEGIN";
+    command.ExecuteNonQuery();
+    foreach (var point in gatherInsertsByPoint)
     {
       foreach (var set in point)
       {
-        output.WriteLine($"<div class=\"quote gather\">{set}</div>");
+        command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO GatherInserts Values ($PointId, $Floor, $XSector, $YSector, $SetId, $Text)";
+        command.Parameters.AddWithValue("$PointId", set.PointId);
+        command.Parameters.AddWithValue("$Floor", set.Floor);
+        command.Parameters.AddWithValue("$XSector", set.XSector);
+        command.Parameters.AddWithValue("$YSector", set.YSector);
+        command.Parameters.AddWithValue("$SetId", set.SetId);
+        command.Parameters.AddWithValue("$Text", set.Text);
+        command.ExecuteNonQuery();
       }
     }
+    command = connection.CreateCommand();
+    command.CommandText = "END";
+    command.ExecuteNonQuery();
     connection.Close();
   }
 
@@ -75,9 +94,11 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
   {
     return gatherPoint.Sets
       .Select((s, i) =>
-        new Shared.Inserts.GatherInsert(gatherPoint.InternalId,
-          gatherPoint.X.ToString(),
-          gatherPoint.Y.ToString(),
+        new Shared.Inserts.GatherInsert(
+          gatherPoint.InternalId,
+          gatherPoint.Floor,
+          CoordToSector.X(gatherPoint.X),
+          CoordToSector.Y(gatherPoint.Y),
           i,
           $"(ul)" +
           $"(li)Attempts Per Day: {gatherPoint.AttemptsPerDay}(/li)" +

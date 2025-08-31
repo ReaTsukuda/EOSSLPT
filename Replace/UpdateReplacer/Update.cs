@@ -14,8 +14,20 @@ public class Update
 
   public Update(string rawText)
   {
-    var test = new DynamicPlaceholder("[g3_A_7]");
     RawText = rawText;
     Logger.LogInformation("Preprocessing update.");
+    DynamicPlaceholders = DynamicPlaceholder.DynamicPlaceholderRegex().Matches(RawText)
+      .Select(m => new DynamicPlaceholder(m.Value))
+      .ToList();
+    Logger.LogInformation($"Found {DynamicPlaceholders.Count} dynamic placeholders.");
+    var dynamicPlaceholderTypes = DynamicPlaceholders
+      .Select(dp => dp.Type)
+      .Distinct()
+      .ToList();
+    foreach (var dpType in dynamicPlaceholderTypes)
+    {
+      Logger.LogInformation($"  {dpType.ToString()} x{DynamicPlaceholders
+        .Count(dp => dp.Type == dpType)}");
+    }
   }
 }
