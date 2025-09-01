@@ -10,18 +10,19 @@ namespace Replace;
 
 public static class Program
 {
+  private const string DbRoot = "C:/projects/EOSSLPT";
+  private const string SftpHost = "rhematic.net";
+  private const string SftpUsername = "realga";
+  private const string SftpRoot = "/var/www/rhematic";
+
   public static ILoggerFactory LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
     builder.AddSimpleConsole(options =>
     {
       options.SingleLine = true;
       options.TimestampFormat = "[HH:mm:ss] ";
     }));
-  
+
   private static ILogger Logger = LoggerFactory.CreateLogger("Replace.Program");
-  
-  private const string SftpHost = "rhematic.net";
-  private const string SftpUsername = "realga";
-  private const string SftpRoot = "/var/www/rhematic";
 
   private const string UpdateMetadataTemplate =
     "(HeadersStart)\n" +
@@ -32,7 +33,7 @@ public static class Program
     "Previous: CHANGEME\n" +
     "UncommentNextUpdate: False\n" +
     "(HeadersEnd)";
-  
+
   private const string SceneMetadataTemplate =
     "(SceneHeadersStart)\n" +
     "Title: CHANGEME\n" +
@@ -48,7 +49,7 @@ public static class Program
     Description = "The game whose config to load",
     Required = true
   };
-  
+
   static readonly Option<string> UpdateNameOption = new("--update-name", "-u", "-n")
   {
     Description = "The update name to replace and upload",
@@ -105,14 +106,19 @@ public static class Program
     Logger.LogInformation("{Game} config loaded.", game);
     Logger.LogInformation("Replacing {UpdateName}.", updateName);
     var updateText = LoadUpdate(gameConfig, updateName);
-    var update = new Update(updateText);
+    var update = new Update(
+      gameConfig,
+      Path.Combine(DbRoot, $"{game}Inserts.db"),
+      Path.Combine(gameConfig.UpdateRoot, updateName), updateText, gameConfig.AvsPath);
+    update.ProcessRhematicVersion();
+    update.ProcessImages();
   }
 
   private static string LoadUpdate(Config gameConfig, string updateName)
   {
     var expectedUpdatePath = Path.Combine(gameConfig.UpdateRoot, updateName, $"{updateName}.txt");
-    return !File.Exists(expectedUpdatePath) 
-      ? throw new FileNotFoundException($"Could not find update, was expecting it at {expectedUpdatePath}") 
+    return !File.Exists(expectedUpdatePath)
+      ? throw new FileNotFoundException($"Could not find update, was expecting it at {expectedUpdatePath}")
       : File.ReadAllText(expectedUpdatePath);
   }
 

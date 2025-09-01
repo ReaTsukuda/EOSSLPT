@@ -4,6 +4,16 @@ namespace Replace.UpdateReplacer;
 
 public partial class DynamicPlaceholder
 {
+  public static readonly List<DynamicPlaceholderTypes> ImageTypes =
+  [
+    DynamicPlaceholderTypes.TopScreenImage,
+    DynamicPlaceholderTypes.BottomScreenImage,
+    DynamicPlaceholderTypes.UncroppedImage,
+    DynamicPlaceholderTypes.AnimatedImage,
+    DynamicPlaceholderTypes.DirectImage,
+    DynamicPlaceholderTypes.AvsFrameImage
+  ];
+  
   private static readonly Dictionary<string, DynamicPlaceholderTypes> PlaceholderTypeTokens = new()
   {
     { "t", DynamicPlaceholderTypes.TopScreenImage },
@@ -11,12 +21,23 @@ public partial class DynamicPlaceholder
     { "u", DynamicPlaceholderTypes.UncroppedImage },
     { "a", DynamicPlaceholderTypes.AnimatedImage },
     { "d", DynamicPlaceholderTypes.DirectImage },
-    { "f", DynamicPlaceholderTypes.FrameImage },
+    { "v", DynamicPlaceholderTypes.AvsFrameImage },
     { "n", DynamicPlaceholderTypes.EnemyGraphicImage },
+    { "f", DynamicPlaceholderTypes.EstablishingImage },
     { "e", DynamicPlaceholderTypes.EnemyInsert },
     { "i", DynamicPlaceholderTypes.ItemInsert },
     { "g", DynamicPlaceholderTypes.GatherInsert },
     { "s", DynamicPlaceholderTypes.SceneInsert },
+  };
+  
+  private static readonly Dictionary<DynamicPlaceholderTypes, string> PlaceholderTypeTokenReverseLookup = new()
+  {
+    { DynamicPlaceholderTypes.TopScreenImage, "t" },
+    { DynamicPlaceholderTypes.BottomScreenImage, "b" },
+    { DynamicPlaceholderTypes.UncroppedImage, "u" },
+    { DynamicPlaceholderTypes.AnimatedImage, "a" },
+    { DynamicPlaceholderTypes.DirectImage, "d" },
+    { DynamicPlaceholderTypes.AvsFrameImage, "v" },
   };
   
   private static readonly Dictionary<string, S32> ExpectedArgCounts = new()
@@ -26,11 +47,12 @@ public partial class DynamicPlaceholder
     { "u", 1 }, // Image ID
     { "a", 3 }, // Output filename, start frame, end frame
     { "d", 1 }, // Image name
-    { "f", 1 }, // Image frame
+    { "v", 1 }, // Image frame
     { "n", 1 }, // enemygraphic filename
+    { "f", 2 }, // Facility name, time (24-hour, 0-indexed)
     { "e", 1 }, // Enemy name
     { "i", 1 }, // Item name
-    { "g", 3 }, // Floor, X sector, Y sector
+    { "g", 4 }, // Floor, X sector, Y sector, set
     { "s", 1 }, // Scene filename
   };
   
@@ -43,7 +65,8 @@ public partial class DynamicPlaceholder
   
   [GeneratedRegex(BracketlessPattern)]
   public static partial Regex BracketlessRegex();
-  
+
+  public string RawText;
   public DynamicPlaceholderTypes Type { get; }
   public string[] Args { get; }
   public override string ToString() => $"{Type.ToString()} ({string.Join(", ", Args)})";
@@ -55,10 +78,11 @@ public partial class DynamicPlaceholder
       throw new KeyNotFoundException("Mismatch between PlaceholderTypeTokens keys and ExpectedArgCounts keys. " +
                                      "You need to fix them in DynamicPlaceholder.");
     }
-    var bracketless = BracketlessRegex().Match(rawText);
+    RawText = rawText;
+    var bracketless = BracketlessRegex().Match(RawText);
     if (!bracketless.Success)
     {
-      throw new ArgumentException($"Could not match rawText with the bracketless regex: {rawText}");
+      throw new ArgumentException($"Could not match RawText with the bracketless regex: {RawText}");
     }
     var token = bracketless.Captures[0].Value[..1];
     var contents = bracketless.Captures[0].Value[1..];
@@ -73,5 +97,15 @@ public partial class DynamicPlaceholder
       throw new ArgumentException($"Args count mismatch for dynamic placeholder type {Type} {rawText}. " +
                                   $"Expected {ExpectedArgCounts[token]}, got {Args.Length}.");
     }
+  }
+
+  public string ToImgTag()
+  {
+    if (!ImageTypes.Contains(Type))
+    {
+      throw new InvalidOperationException($"Called ToImgTag on a dynamic placeholder that is not an image type: " +
+                                          $"{this}");
+    }
+    return $"<img src=\"img/{PlaceholderTypeTokenReverseLookup[Type]}{Args[0]}.webp\">";
   }
 }

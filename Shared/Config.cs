@@ -1,4 +1,5 @@
 ﻿using System.Runtime.Serialization;
+using System.Text;
 using Newtonsoft.Json;
 namespace Shared;
 
@@ -44,6 +45,9 @@ public class Config
   
   [JsonProperty]
   public string GameDataRoot { get; init; }
+  
+  [JsonProperty]
+  public string AvsPath { get; init; }
   
   [JsonProperty]
   public List<ReplacementToken> RhematicTokens { get; init; }
@@ -100,15 +104,15 @@ public class Config
   private static readonly string ItemPrefix = "Eq";
 
   /// <summary>
-  /// Music. No alterations made to names.
+  /// Music.
   /// </summary>
   [JsonProperty]
-  private Dictionary<string, MusicEntry> Music { get; init; }
+  private List<MusicEntry> Music { get; init; }
 
   /// <summary>
   /// Music placeholders.
   /// </summary>
-  public Dictionary<string, MusicEntry> MusicPlaceholders { get; } = new();
+  public Dictionary<string, string> MusicPlaceholders { get; } = new();
 
   /// <summary>
   /// Placeholders generated from the config file and not modified after it has been deserialized.
@@ -202,7 +206,12 @@ public class Config
   {
     foreach (var entry in Music)
     {
-      MusicPlaceholders.Add($"[{entry.Key}]", entry.Value);
+      var result = new StringBuilder();
+      foreach (var node in entry.Nodes)
+      {
+        result.Append($"<a href=\"{node.MusicPath}\"><img src=\"..img/{node.ImagePath}\"></a>");
+      }
+      MusicPlaceholders.Add($"[{entry.Title}]", result.ToString());
     }
   }
 
@@ -211,21 +220,13 @@ public class Config
   /// </summary>
   public class MusicEntry
   {
-    /// <summary>
-    /// The path to the standard image, relative to the LP root (i.e. https://rhematic.net/eo4_lp).
-    /// </summary>
-    public string StandardImagePath { get; init; }
-    /// <summary>
-    /// The path to the standard image, relative to the LP root (i.e. https://rhematic.net/eo4_lp).
-    /// </summary>
-    public string FmImagePath { get; init; }
-    /// <summary>
-    /// The path to the standard music (i.e. the clyp link).
-    /// </summary>
-    public string StandardMusicPath { get; init; }
-    /// <summary>
-    /// The path to the FM music (i.e. the clyp link).
-    /// </summary>
-    public string FmMusicPath { get; init; }
+    public string Title { get; init; }
+    public List<MusicNode> Nodes { get; init; }
+  }
+
+  public class MusicNode
+  {
+    public string ImagePath { get; init; }
+    public string MusicPath { get; init; }
   }
 }

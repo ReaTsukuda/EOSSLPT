@@ -7,8 +7,9 @@ public enum DynamicPlaceholderTypes
   UncroppedImage,    // u
   AnimatedImage,     // a
   DirectImage,       // d
-  FrameImage,        // f
+  AvsFrameImage,     // v
   EnemyGraphicImage, // n
+  EstablishingImage, // f
   EnemyInsert,       // e
   ItemInsert,        // i
   GatherInsert,      // g
