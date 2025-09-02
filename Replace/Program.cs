@@ -101,8 +101,7 @@ public static class Program
     update.ProcessRhematicVersion();
     var processedImagesPath = Path.Combine(gameConfig.UpdateRoot, updateName, "ProcessedImages");
     Directory.CreateDirectory(processedImagesPath);
-    update.ProcessImages();
-    var images = Directory.GetFiles(processedImagesPath);
+    var images = update.ProcessImages();
     UploadUpdate(images, updateName, update.Headers.Directory, gameConfig);
   }
 
@@ -121,6 +120,7 @@ public static class Program
     Config gameConfig,
     bool uploadImages = true)
   {
+    var imagesToUploadList = imagesToUpload.ToList();
     if (!Environment.GetEnvironmentVariables().Contains(SshKeyPassphraseEnvVarKey))
     {
       throw new InvalidOperationException($"{SshKeyPassphraseEnvVarKey} is not in the env vars");
@@ -139,16 +139,10 @@ public static class Program
     client.UploadFile(new FileStream(Path.Combine(gameConfig.UpdateRoot, updateName, "index.html"), FileMode.Open),
       $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/index.html");
     Logger.LogInformation("Uploaded update text.");
-    var imagesListing = client.ListDirectory(
-      $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/img")
-      .Select(il => il.Name);
-    var uploadList = imagesToUpload
-      .Where(img => !imagesListing.Contains(Path.GetFileName(img)))
-      .ToList();
-    Logger.LogInformation($"Uploading {uploadList.Count} new images.");
+    Logger.LogInformation($"Uploading {imagesToUploadList.Count} images.");
     if (uploadImages)
     {
-      foreach (var file in uploadList)
+      foreach (var file in imagesToUploadList)
       {
         client.UploadFile(
           new FileStream(file, FileMode.Open), 

@@ -25,11 +25,17 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
   private static readonly WebpEncoder LossyEncoder = new() { Quality = 90 };
   private static readonly WebpEncoder LosslessEncoder = new();
 
+  public List<string> ProcessedImages = [];
+
   private List<string> RawImagePaths;
 
   public void ProcessImages(List<DynamicPlaceholder> dynamicPlaceholders)
   {
+    RawImagePaths = Directory.GetFiles(Path.Combine(updateRoot, "RawImages"))
+      .OrderBy(ip => ip, StringComparison.OrdinalIgnoreCase.WithNaturalSort())
+      .ToList();
     var tasks = dynamicPlaceholders
+      .Distinct(new DynamicPlaceholderComparer())
       .Select(dp => Task.Run(() => ProcessImage(dp)))
       .ToArray();
     Task.WaitAll(tasks);
@@ -37,9 +43,6 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
 
   private void ProcessImage(DynamicPlaceholder dynamicPlaceholder)
   {
-    RawImagePaths = Directory.GetFiles(Path.Combine(updateRoot, "RawImages"))
-      .OrderBy(ip => ip, StringComparison.OrdinalIgnoreCase.WithNaturalSort())
-      .ToList();
     switch (dynamicPlaceholder.Type)
     {
       case DynamicPlaceholderTypes.TopScreenImage:
@@ -52,9 +55,8 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
         ProcessIndexedImage(dynamicPlaceholder);
         break;
       case DynamicPlaceholderTypes.DirectImage:
-        File.Copy(
-          Path.Combine(updateRoot, "RawImages", dynamicPlaceholder.Args[0]),
-          Path.Combine(updateRoot, "ProcessedImages", dynamicPlaceholder.Args[0]));
+        ProcessDirectImage(Path.Combine(updateRoot, "RawImages", $"{dynamicPlaceholder.Args[0]}.png"),
+          Path.Combine(updateRoot, "ProcessedImages", $"d{dynamicPlaceholder.Args[0]}.webp"));
         break;
       case DynamicPlaceholderTypes.AvsFrameImage:
         ProcessAvsFrameImage(dynamicPlaceholder);
@@ -88,7 +90,21 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
       image.Mutate(img => img.Crop(cropRegion.Value));
     }
     image.Save(outputPath, LossyEncoder);
+    ProcessedImages.Add(outputPath);
     Logger.LogInformation($"Processed {outputFilename}");
+  }
+
+  private void ProcessDirectImage(string src, string dst)
+  {
+    if (File.Exists(dst))
+    {
+      Logger.LogInformation($"Ignored {Path.GetFileName(dst)}, file already exists");
+      return;
+    }
+    var image = SixLabors.ImageSharp.Image.Load(src);
+    image.Save(dst, LosslessEncoder);
+    ProcessedImages.Add(dst);
+    Logger.LogInformation($"Processed {Path.GetFileName(dst)}");
   }
 
   // Image placeholders are 1-indexed, but internally we are 0-indexed, so we decrement to account for that.
@@ -118,6 +134,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     };
     using var ffmpegInstance = Process.Start(processStartInfo)!;
     ffmpegInstance.WaitForExit();
+    ProcessedImages.Add(outputPath);
     Logger.LogInformation($"Processed {outputFilename}");
   }
 
@@ -145,6 +162,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     ffmpegInstance.WaitForExit();
     var webpOutputPath = Path.Combine(updateRoot, "ProcessedImages", $"v{outputFilenameBase}.webp");
     SixLabors.ImageSharp.Image.Load(pngOutputPath).Save(webpOutputPath, LossyEncoder);
+    ProcessedImages.Add(webpOutputPath);
     Logger.LogInformation($"Processed {outputFilename}");
   }
   

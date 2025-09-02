@@ -31,7 +31,7 @@ public partial class Update
   private readonly string RawText;
   private readonly StringBuilder Result;
   private readonly ImageDynamicPlaceholderProcessor3DS ImageDpProcessor;
-  private readonly Template RhematicTemplate; 
+  private readonly Template RhematicTemplate;
 
   private readonly List<string> EnemyNameTable;
   private readonly List<string> GlobalItemNameTable;
@@ -40,7 +40,7 @@ public partial class Update
   private List<DynamicPlaceholder> ItemInsertPlaceholders = [];
   private List<DynamicPlaceholder> EnemyInsertPlaceholders = [];
   private List<DynamicPlaceholder> GatherInsertPlaceholders = [];
-  
+
   private Dictionary<S32, ItemInsert> EquipInserts = null!;
   private Dictionary<S32, UnlockInsert> EquipUnlockInserts = null!;
   private Dictionary<S32, ItemInsert> UseInserts = null!;
@@ -54,12 +54,18 @@ public partial class Update
     EnemyNameTable = new Table(Path.Combine(GameConfig.GameDataRoot, "Monster", "Table", "enemynametable.tbl"));
     GlobalItemNameTable = new GlobalNameTable(new Dictionary<string, string>()
     {
-      { GlobalNameTable.EquipItemNameKey, 
-        Path.Combine(GameConfig.GameDataRoot, "Item", "equipitemnametable.tbl") },
-      { GlobalNameTable.UseItemNameKey, 
-        Path.Combine(GameConfig.GameDataRoot, "Item", "useitemnametable.tbl") },
-      { GlobalNameTable.SkyItemNameKey, 
-        Path.Combine(GameConfig.GameDataRoot, "Item", "skyitemname.tbl") }
+      {
+        GlobalNameTable.EquipItemNameKey,
+        Path.Combine(GameConfig.GameDataRoot, "Item", "equipitemnametable.tbl")
+      },
+      {
+        GlobalNameTable.UseItemNameKey,
+        Path.Combine(GameConfig.GameDataRoot, "Item", "useitemnametable.tbl")
+      },
+      {
+        GlobalNameTable.SkyItemNameKey,
+        Path.Combine(GameConfig.GameDataRoot, "Item", "skyitemname.tbl")
+      }
     }, Games.EO4);
     UpdateRoot = updateRoot;
     DbPath = dbPath;
@@ -165,9 +171,9 @@ public partial class Update
       DocumentTitle = Headers.Title,
       Headers.UpdateName,
       UpdateContents = GetTextWithBrTags(),
-      HasNext = Headers is { Next: not null, UncommentNextUpdate: true } || Headers.IsClassOverview,
+      HasNext = Headers is { Next: not null, IsClassOverview: false },
       NextUpdate = Headers.Next,
-      HasPrevious = Headers.Previous != null || Headers.IsClassOverview,
+      HasPrevious = Headers is { Previous: not null, IsClassOverview: false },
       PreviousUpdate = Headers.Previous
     });
     File.WriteAllText(htmlPath, Uglify.Html(finalText).Code);
@@ -177,6 +183,10 @@ public partial class Update
   private void FormatUnlockBoxes()
   {
     var boxes = UnlockBoxRegex().Matches(Result.ToString()).Select(box => box.Value).ToList();
+    if (boxes.Count == 0)
+    {
+      return;
+    }
     boxes.ForEach(box => Result.Replace(box, FormatUnlockBox(box)));
     Logger.LogInformation("Formatted unlock boxes.");
   }
@@ -191,7 +201,10 @@ public partial class Update
 
   private void ResolveItemInsertPlaceholders()
   {
-    if (ItemInsertPlaceholders.Count == 0) { return; }
+    if (ItemInsertPlaceholders.Count == 0)
+    {
+      return;
+    }
     ItemInsertPlaceholders.ForEach(ResolveItemInsertPlaceholder);
     Logger.LogInformation("Resolved item insert placeholders.");
   }
@@ -224,13 +237,16 @@ public partial class Update
       ? $"[{itemInsert.Icon}] (b){itemInsert.Name}(/b) ((u){itemInsert.Explain}(/u)): " +
         $"{unlockInsert.All} {unlockInsert.Cost}"
       : $"[{itemInsert.Icon}] (b){itemInsert.Name}(/b): " +
-          $"{unlockInsert.All} {unlockInsert.Cost}";
+        $"{unlockInsert.All} {unlockInsert.Cost}";
     Result.Replace(ip.RawText, insertString.Replace("’", "'"));
   }
 
   private void ResolveEnemyInsertPlaceholders()
   {
-    if (EnemyInsertPlaceholders.Count == 0) { return; }
+    if (EnemyInsertPlaceholders.Count == 0)
+    {
+      return;
+    }
     EnemyInsertPlaceholders.ForEach(ResolveEnemyInsertPlaceholder);
     Logger.LogInformation("Resolved enemy insert placeholders.");
   }
@@ -264,7 +280,10 @@ public partial class Update
 
   private void ResolveGatherInsertPlaceholders()
   {
-    if (GatherInsertPlaceholders.Count == 0) { return; }
+    if (GatherInsertPlaceholders.Count == 0)
+    {
+      return;
+    }
     GatherInsertPlaceholders.ForEach(ResolveGatherInsertPlaceholder);
     Logger.LogInformation("Resolved gather insert placeholders.");
   }
@@ -278,7 +297,7 @@ public partial class Update
   private void ResolveRhematicRealgaHat()
   {
     var randomRealgaIndex = new Random().Next(0, GameConfig.StaticPlaceholders
-        .Count(sp => sp.Key.StartsWith("[Realga")));
+      .Count(sp => sp.Key.StartsWith("[Realga")));
     var randomRealga = GameConfig.StaticPlaceholders
       .Where(sp => sp.Key.StartsWith("[Realga"))
       .Select(sp => sp)
@@ -311,14 +330,14 @@ public partial class Update
   {
     ImagePlaceholders
       .ForEach(ip => Result.Replace(ip.RawText, ip.ToImgTag()));
-    var enemyGraphicPlaceholders = 
+    var enemyGraphicPlaceholders =
       DynamicPlaceholder.DynamicPlaceholderRegex().Matches(Result.ToString())
-      .Select(m => new DynamicPlaceholder(m.Value))
-      .Where(dp => dp.Type == DynamicPlaceholderTypes.EnemyGraphicImage)
-      .ToList();
+        .Select(m => new DynamicPlaceholder(m.Value))
+        .Where(dp => dp.Type == DynamicPlaceholderTypes.EnemyGraphicImage)
+        .ToList();
     enemyGraphicPlaceholders
       .ForEach(egp => Result.Replace(egp.RawText, $"<img src=\"../img/Enemy/{egp.Args[0]}.webp\">"));
-    var legacyRhematicImagePlaceholders = 
+    var legacyRhematicImagePlaceholders =
       DynamicPlaceholder.DynamicPlaceholderRegex().Matches(Result.ToString())
         .Select(m => new DynamicPlaceholder(m.Value))
         .Where(dp => dp.Type == DynamicPlaceholderTypes.LegacyRhematicImage)
@@ -365,10 +384,11 @@ public partial class Update
     return !line.StartsWith("<li") && !line.StartsWith("</li");
   }
 
-  public void ProcessImages()
+  public List<string> ProcessImages()
   {
     Logger.LogInformation("Processing images.");
     ImageDpProcessor.ProcessImages(ImagePlaceholders);
     Logger.LogInformation("Finished processing images.");
+    return ImageDpProcessor.ProcessedImages;
   }
 }
