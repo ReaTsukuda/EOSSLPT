@@ -16,7 +16,7 @@ namespace EnemyInsert.Processors;
 public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, gameConfig)
 {
   private static readonly ILogger Logger = Program.LoggerFactory.CreateLogger<EO4Processor>();
-  
+
   private readonly string DbPath = dbPath;
 
   private readonly Config GameConfig = gameConfig;
@@ -78,7 +78,7 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     { 44, "Obtained by killing the enemy (u)while its arms are bound(/u)." },
     { 46, "Obtained by killing the enemy (u)while its legs are bound(/u)." },
     // This one is technically variable, but the only enemy with it, Berserker King, has an arg of 1.
-    { 50, "Obtained by killing the enemy (u)on the first turn(/u)."},
+    { 50, "Obtained by killing the enemy (u)on the first turn(/u)." },
     { 60, "Obtained if the conditional drop was not obtained." }
   };
 
@@ -96,7 +96,7 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     DropSections = Enemies
       .Select((e, i) => (e, i))
       .ToDictionary(et => et.i, et => DropWriteupFormatter.GetDropWriteups(
-        et.e.Drops, EquipUnlocks, UseUnlocks, EquipInserts, UseInserts, EquipUnlockInserts, UseUnlockInserts, 
+        et.e.Drops, EquipUnlocks, UseUnlocks, EquipInserts, UseInserts, EquipUnlockInserts, UseUnlockInserts,
         ConditionalDropStrings));
     // Enemy insert transaction. Clear tables first.
     Logger.LogInformation("Creating enemy insert transaction.");
@@ -148,8 +148,8 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
   private void LoadEnemySectionsFromDisk()
   {
     SpecialSections = Util.GetEnemyResourcesUsingRegex(
-      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "Special"), 
-      IndentationToken, 
+      Path.Combine(GameConfig.SslptDataRoot, "Enemy", "Special"),
+      IndentationToken,
       EnemyIdInParenthesesRegex());
     SkillSimpleSections = Util.GetEnemyResourcesWithIdsAfterUnderscores(
       Path.Combine(GameConfig.SslptDataRoot, "Enemy", "SkillSimple"),
@@ -171,18 +171,27 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     var lethalResistanceLevel = 0;
     for (var i = 15; i > 11; i -= 1)
     {
-      if (!enemy.Vulnerabilities.InstantDeath.IsBitSet(i)) { continue; }
+      if (!enemy.Vulnerabilities.InstantDeath.IsBitSet(i))
+      {
+        continue;
+      }
       lethalResistanceLevel = i - 11;
       break;
     }
     // Render template.
     var hasDrops = DropSections.TryGetValue(enemyId, out var drops)
-      && !string.IsNullOrWhiteSpace(drops);
-    var hasSpecial = SpecialSections.TryGetValue(enemyId, out var special);
-    var hasSkillsSimple = SkillSimpleSections.TryGetValue(enemyId, out var skillsSimple);
-    var hasSkillsComplete = SkillCompleteSections.TryGetValue(enemyId, out var skillsComplete);
-    var hasAiSimple = AiSimpleSections.TryGetValue(enemyId, out var aiSimple);
-    var hasAiComplete = AiCompleteSections.TryGetValue(enemyId, out var aiComplete);
+                   && !string.IsNullOrWhiteSpace(drops);
+    var hasSpecial = SpecialSections.TryGetValue(enemyId, out var special)
+                     && !string.IsNullOrWhiteSpace(special);
+    var hasSkillsSimple = SkillSimpleSections.TryGetValue(enemyId, out var skillsSimple)
+                          && !string.IsNullOrWhiteSpace(skillsSimple);
+    var hasSkillsComplete = SkillCompleteSections.TryGetValue(enemyId, out var skillsComplete)
+                            && !string.IsNullOrWhiteSpace(skillsComplete);
+    ;
+    var hasAiSimple = AiSimpleSections.TryGetValue(enemyId, out var aiSimple)
+                      && !string.IsNullOrWhiteSpace(aiSimple);
+    var hasAiComplete = AiCompleteSections.TryGetValue(enemyId, out var aiComplete)
+                        && !string.IsNullOrWhiteSpace(aiComplete);
     var rawRender = EnemyMarkupTemplate.Render(new
     {
       Enemy = enemy,
