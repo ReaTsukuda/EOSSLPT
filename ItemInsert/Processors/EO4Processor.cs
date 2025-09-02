@@ -113,7 +113,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       command = connection.CreateCommand();
       command.CommandText = "INSERT INTO EquipItems VALUES($ItemId, $Name, $Icon, $Explain, $Money)";
       command.Parameters.AddWithValue("$ItemId", equipInsert.ItemId);
-      command.Parameters.AddWithValue("$Name", equipInsert.Name);
+      command.Parameters.AddWithValue("$Name", equipInsert.Name.Replace("’", "'"));
       command.Parameters.AddWithValue("$Icon", equipInsert.Icon);
       command.Parameters.AddWithValue("$Explain", equipInsert.Explain);
       command.Parameters.AddWithValue("$Money", equipInsert.Money);
@@ -127,7 +127,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       command = connection.CreateCommand();
       command.CommandText = "INSERT INTO UseItems VALUES($ItemId, $Name, $Icon, $Explain, $Money)";
       command.Parameters.AddWithValue("$ItemId", useInsert.ItemId);
-      command.Parameters.AddWithValue("$Name", useInsert.Name);
+      command.Parameters.AddWithValue("$Name", useInsert.Name.Replace("’", "'"));
       command.Parameters.AddWithValue("$Icon", useInsert.Icon);
       command.Parameters.AddWithValue("$Explain", useInsert.Explain);
       command.Parameters.AddWithValue("$Money", useInsert.Money);
@@ -261,28 +261,28 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
         // All of this pattern matching replaces an identical amount of instances of phys/elem forges with one hack
         // forge type, in order to collapse cut + stab + bash resist into phys resist and fire + ice + volt into
         // elem resist.
-        0x0E => item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x0F).Count()
-                && item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x10).Count()
+        0x0E => item.PresetForges.Count(pf => pf == 0x0E) == item.PresetForges.Count(pf => pf == 0x0F)
+                && item.PresetForges.Count(pf => pf == 0x0E) == item.PresetForges.Count(pf => pf == 0x10)
           ? 0x23
           : 0x0E,
-        0x0F => item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x0F).Count()
-                && item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x10).Count()
+        0x0F => item.PresetForges.Count(pf => pf == 0x0E) == item.PresetForges.Count(pf => pf == 0x0F)
+                && item.PresetForges.Count(pf => pf == 0x0E) == item.PresetForges.Count(pf => pf == 0x10)
           ? 0x00
           : 0x0F,
-        0x10 => item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x0F).Count()
-                && item.PresetForges.GroupBy(_ => 0x0E).Count() == item.PresetForges.GroupBy(_ => 0x10).Count()
+        0x10 => item.PresetForges.Count(pf => pf == 0x0E) == item.PresetForges.Count(pf => pf == 0x0F)
+                && item.PresetForges.Count(pf => pf == 0x0E) == item.PresetForges.Count(pf => pf == 0x10)
           ? 0x00
           : 0x10,
-        0x1F => item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x20).Count()
-                && item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x21).Count()
+        0x1F => item.PresetForges.Count(pf => pf == 0x1F) == item.PresetForges.Count(pf => pf == 0x20)
+                && item.PresetForges.Count(pf => pf == 0x1F) == item.PresetForges.Count(pf => pf == 0x21)
           ? 0x22
           : 0x1F,
-        0x20 => item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x20).Count()
-                && item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x21).Count()
+        0x20 => item.PresetForges.Count(pf => pf == 0x1F) == item.PresetForges.Count(pf => pf == 0x20)
+                && item.PresetForges.Count(pf => pf == 0x1F) == item.PresetForges.Count(pf => pf == 0x21)
           ? 0x00
           : 0x20,
-        0x21 => item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x20).Count()
-                && item.PresetForges.GroupBy(_ => 0x1F).Count() == item.PresetForges.GroupBy(_ => 0x21).Count()
+        0x21 => item.PresetForges.Count(pf => pf == 0x1F) == item.PresetForges.Count(pf => pf == 0x20)
+                && item.PresetForges.Count(pf => pf == 0x1F) == item.PresetForges.Count(pf => pf == 0x21)
           ? 0x00
           : 0x21,
         _ => f
