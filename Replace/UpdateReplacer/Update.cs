@@ -18,13 +18,16 @@ public partial class Update
 {
   private static ILogger Logger = Program.LoggerFactory.CreateLogger<Update>();
 
-  [GeneratedRegex(@"\(HeadersStart\).*\(HeadersEnd\)", RegexOptions.Singleline)]
+  [GeneratedRegex(@"\(HeadersStart\).*?\(HeadersEnd\)", RegexOptions.Singleline)]
   private partial Regex UpdateHeadersRegex();
+
+  [GeneratedRegex(@"\(UnlockStart\).*?\(UnlockEnd\)", RegexOptions.Singleline)]
+  private partial Regex UnlockBoxRegex();
 
   private readonly Config GameConfig;
   private readonly string UpdateRoot;
   private readonly string DbPath;
-  private UpdateHeaders Headers;
+  public readonly UpdateHeaders Headers;
   private readonly string RawText;
   private readonly StringBuilder Result;
   private readonly ImageDynamicPlaceholderProcessor3DS ImageDpProcessor;
@@ -61,7 +64,6 @@ public partial class Update
     UpdateRoot = updateRoot;
     DbPath = dbPath;
     RhematicTemplate = Template.Parse(File.ReadAllText(Path.Combine(GameConfig.SslptDataRoot, "RhematicTemplate.txt")));
-    Directory.CreateDirectory(Path.Combine(UpdateRoot, "ProcessedImages"));
     ImageDpProcessor = new ImageDynamicPlaceholderProcessor3DS(UpdateRoot, avsPath);
     RawText = rawText;
     Result = new StringBuilder(rawText);
@@ -97,6 +99,7 @@ public partial class Update
     var dynamicPlaceholderTypes = DynamicPlaceholders
       .Select(dp => dp.Type)
       .Distinct()
+      .OrderBy(dpt => (S32)dpt)
       .ToList();
     foreach (var dpType in dynamicPlaceholderTypes)
     {
@@ -145,25 +148,45 @@ public partial class Update
     var htmlPath = Path.Combine(UpdateRoot, "index.html");
     // Remove header and trailing newline.
     Result.Replace($"{UpdateHeadersRegex().Match(RawText).Value}\r\n\r\n", string.Empty);
+    // This section involves anything that can be done before static placeholders and image dynamic placeholders are
+    // handled.
+    FormatUnlockBoxes();
     ResolveRhematicRealgaHat();
     ResolveItemInsertPlaceholders();
     ResolveEnemyInsertPlaceholders();
+    ResolveGatherInsertPlaceholders();
     // These need to be done at the end, since inserts can contain static placeholders and image dynamic placeholders.
     ResolveRhematicTokens();
-    ResolveStaticPlaceholders();
+    ResolveStaticAndMusicPlaceholders();
     ResolveImageDynamicPlaceholders();
+    // Final HTML output.
     var finalText = RhematicTemplate.Render(new
     {
       DocumentTitle = Headers.Title,
       Headers.UpdateName,
-      UpdateContents = Result.ToString(),
-      HasNext = Headers.Next != null || Headers.IsClassOverview,
+      UpdateContents = GetTextWithBrTags(),
+      HasNext = Headers is { Next: not null, UncommentNextUpdate: true } || Headers.IsClassOverview,
       NextUpdate = Headers.Next,
       HasPrevious = Headers.Previous != null || Headers.IsClassOverview,
       PreviousUpdate = Headers.Previous
     });
     File.WriteAllText(htmlPath, Uglify.Html(finalText).Code);
     Logger.LogInformation("Finished processing rhematic HTML version.");
+  }
+
+  private void FormatUnlockBoxes()
+  {
+    var boxes = UnlockBoxRegex().Matches(Result.ToString()).Select(box => box.Value).ToList();
+    boxes.ForEach(box => Result.Replace(box, FormatUnlockBox(box)));
+    Logger.LogInformation("Formatted unlock boxes.");
+  }
+
+  private string FormatUnlockBox(string box)
+  {
+    return $"(UnlockStart)(ul){string.Concat(box.Split("\n")
+      .Where(line => !line.Contains("Unlock"))
+      .Select(line => $"(li){line}(/li)"))}" +
+           $"(/ul)(UnlockEnd)";
   }
 
   private void ResolveItemInsertPlaceholders()
@@ -177,8 +200,13 @@ public partial class Update
   {
     var nameTableMatches = GlobalItemNameTable
       .Select((name, i) => (name, i))
-      .Where(nt => nt.name == ip.Args[0])
+      .Where(nt => nt.name == ip.Args[0].Replace("'", "’"))
       .ToList();
+    if (nameTableMatches.Count == 0)
+    {
+      Logger.LogWarning($"Unable to find an item with name {ip.Args[0]}");
+      return;
+    }
     // TODO disambiguation
     if (nameTableMatches.Count > 1)
     {
@@ -197,7 +225,7 @@ public partial class Update
         $"{unlockInsert.All} {unlockInsert.Cost}"
       : $"[{itemInsert.Icon}] (b){itemInsert.Name}(/b): " +
           $"{unlockInsert.All} {unlockInsert.Cost}";
-    Result.Replace(ip.RawText, insertString);
+    Result.Replace(ip.RawText, insertString.Replace("’", "'"));
   }
 
   private void ResolveEnemyInsertPlaceholders()
@@ -213,13 +241,38 @@ public partial class Update
       .Select((name, i) => (name, i))
       .Where(nt => nt.name == ep.Args[0])
       .ToList();
-    // TODO disambiguation
-    if (nameTableMatches.Count > 1)
+    var nameTableMatch = nameTableMatches[0];
+    switch (nameTableMatches.Count)
     {
-      Logger.LogWarning($"Ambiguous enemy name {ep.Args[0]}, defaulting to first result");
+      case > 1 when ep.Args.Length == 1:
+        Logger.LogWarning($"Ambiguous enemy name {ep.Args[0]}, defaulting to first result");
+        break;
+      case > 1 when ep.Args.Length > 1:
+        nameTableMatch = nameTableMatches[S32.Parse(ep.Args[1])];
+        break;
     }
-    var insertString = EnemyInserts[nameTableMatches[0].i].Text;
-    Result.Replace(ep.RawText, insertString);
+    // Handles replacing the id used for simple/complete swapping.
+    var updateScopeId = EnemyInsertPlaceholders.IndexOf(ep);
+    var result = new StringBuilder();
+    result.Append(EnemyInserts[nameTableMatch.i].Text);
+    // Handle replacing rhematic tokens now, so that we can put the enemy scope ID in.
+    GameConfig.RhematicTokens
+      .ForEach(rt => result.Replace(rt.Token, rt.ResolvesTo));
+    result.Replace("{id}", updateScopeId.ToString());
+    Result.Replace(ep.RawText, result.ToString());
+  }
+
+  private void ResolveGatherInsertPlaceholders()
+  {
+    if (GatherInsertPlaceholders.Count == 0) { return; }
+    GatherInsertPlaceholders.ForEach(ResolveGatherInsertPlaceholder);
+    Logger.LogInformation("Resolved gather insert placeholders.");
+  }
+
+  private void ResolveGatherInsertPlaceholder(DynamicPlaceholder ep)
+  {
+    var keyTuple = (S32.Parse(ep.Args[0]), ep.Args[1], ep.Args[2], S32.Parse(ep.Args[3]));
+    Result.Replace(ep.RawText, $"(GatherStart){GatherInserts[keyTuple].Text}(End)");
   }
 
   private void ResolveRhematicRealgaHat()
@@ -241,13 +294,17 @@ public partial class Update
     Logger.LogInformation("Resolved rhematic tokens.");
   }
 
-  private void ResolveStaticPlaceholders()
+  private void ResolveStaticAndMusicPlaceholders()
   {
     GameConfig.StaticPlaceholders
       .Select(kvp => (kvp.Key, kvp.Value))
       .ToList()
-      .ForEach(sp => Result.Replace($"{sp.Key}", $"<img src=\"../img/{sp.Value}\">"));
-    Logger.LogInformation("Resolved static placeholders.");
+      .ForEach(sp => Result.Replace(sp.Key, $"<img src=\"../img/{sp.Value}\">"));
+    GameConfig.MusicPlaceholders
+      .Select(kvp => (kvp.Key, kvp.Value))
+      .ToList()
+      .ForEach(sp => Result.Replace(sp.Key, sp.Value));
+    Logger.LogInformation("Resolved static placeholders and music placeholders.");
   }
 
   private void ResolveImageDynamicPlaceholders()
@@ -261,7 +318,51 @@ public partial class Update
       .ToList();
     enemyGraphicPlaceholders
       .ForEach(egp => Result.Replace(egp.RawText, $"<img src=\"../img/Enemy/{egp.Args[0]}.webp\">"));
+    var legacyRhematicImagePlaceholders = 
+      DynamicPlaceholder.DynamicPlaceholderRegex().Matches(Result.ToString())
+        .Select(m => new DynamicPlaceholder(m.Value))
+        .Where(dp => dp.Type == DynamicPlaceholderTypes.LegacyRhematicImage)
+        .ToList();
+    legacyRhematicImagePlaceholders
+      .ForEach(egp => Result.Replace(egp.RawText, $"<img src=\"../img/{egp.Args[0]}\">"));
     Logger.LogInformation("Resolved image dynamic placeholders.");
+  }
+
+  private string GetTextWithBrTags()
+  {
+    return string.Concat(Result.ToString().Split("\r\n")
+        .Select(l => LineShouldHaveBrTag(l.Trim())
+          ? $"{l.Trim()}<br>"
+          : $"{l.Trim()}"))
+      // One final bit of kinda jank cleanup: remove preceding and following linebreaks from quote divs.
+      .Replace("<br><div class=\"quote", "<div class=\"quote")
+      .Replace("</div><br>", "</div>");
+  }
+
+  private static bool LineShouldHaveBrTag(string line)
+  {
+    // Don't linebreak after div openers.
+    if (line.StartsWith("<div"))
+    {
+      return false;
+    }
+    // Don't linebreak after div closers.
+    if (line == "</div>")
+    {
+      return false;
+    }
+    // Don't linebreak after table tag openers and closers.
+    if (line.StartsWith("<t") || line.StartsWith("</t"))
+    {
+      return false;
+    }
+    // Don't linebreak after list openers and closers.
+    if (line.StartsWith("<ul") || line.StartsWith("</ul"))
+    {
+      return false;
+    }
+    // Don't linebreak after list node openers and closers.
+    return !line.StartsWith("<li") && !line.StartsWith("</li");
   }
 
   public void ProcessImages()

@@ -61,34 +61,22 @@ public static class Program
     RootCommand rootCommand = new("Update replacer and uploader for EOSSLPT");
     rootCommand.Options.Add(GameOption);
     rootCommand.Options.Add(UpdateNameOption);
-    try
+    var parseResult = rootCommand.Parse(args);
+    if (parseResult == null)
     {
-      var parseResult = rootCommand.Parse(args);
-      if (parseResult == null)
-      {
-        throw new InvalidDataException("Unable to parse args");
-      }
-      if (parseResult.GetValue(GameOption) != null
-          && parseResult.GetValue(UpdateNameOption) != null)
-      {
-        ReplaceAndUpload(parseResult.GetValue(GameOption)!,
-          parseResult.GetValue(UpdateNameOption)!);
-      }
-      foreach (var parseError in parseResult.Errors)
-      {
-        Console.Error.WriteLine(parseError.Message);
-      }
-      Logger.LogInformation("Done.");
+      throw new InvalidDataException("Unable to parse args");
     }
-    catch (FileNotFoundException e)
+    if (parseResult.GetValue(GameOption) != null
+        && parseResult.GetValue(UpdateNameOption) != null)
     {
-      Logger.LogError(e.Message);
+      ReplaceAndUpload(parseResult.GetValue(GameOption)!,
+        parseResult.GetValue(UpdateNameOption)!);
     }
-    catch (Exception e)
+    foreach (var parseError in parseResult.Errors)
     {
-      Logger.LogError(e.Message);
-      throw;
+      Console.Error.WriteLine(parseError.Message);
     }
+    Logger.LogInformation("Done.");
   }
 
   static void ReplaceAndUpload(string game, string updateName)
@@ -111,7 +99,11 @@ public static class Program
       Path.Combine(DbRoot, $"{game}Inserts.db"),
       Path.Combine(gameConfig.UpdateRoot, updateName), updateText, gameConfig.AvsPath);
     update.ProcessRhematicVersion();
+    var processedImagesPath = Path.Combine(gameConfig.UpdateRoot, updateName, "ProcessedImages");
+    Directory.CreateDirectory(processedImagesPath);
     update.ProcessImages();
+    var images = Directory.GetFiles(processedImagesPath);
+    UploadUpdate(images, updateName, update.Headers.Directory, gameConfig);
   }
 
   private static string LoadUpdate(Config gameConfig, string updateName)
@@ -122,43 +114,48 @@ public static class Program
       : File.ReadAllText(expectedUpdatePath);
   }
 
-  static void UploadUpdate(List<string> imagesToUpload, string updateName, string updateDirectory, bool uploadImages)
+  static void UploadUpdate(
+    IEnumerable<string> imagesToUpload, 
+    string updateName, 
+    string updateDirectory,
+    Config gameConfig,
+    bool uploadImages = true)
   {
-    PrivateKeyFile privateKey;
     if (!Environment.GetEnvironmentVariables().Contains(SshKeyPassphraseEnvVarKey))
     {
       throw new InvalidOperationException($"{SshKeyPassphraseEnvVarKey} is not in the env vars");
     }
     var keyPassphrase = Environment.GetEnvironmentVariable(SshKeyPassphraseEnvVarKey);
-    try
-    {
-      privateKey = new PrivateKeyFile(string.Empty, keyPassphrase);
-    }
-    catch (InvalidOperationException)
-    {
-      keyPassphrase = Environment.GetEnvironmentVariable(SshKeyPassphraseEnvVarKey);
-      privateKey = new PrivateKeyFile(string.Empty, keyPassphrase);
-    }
+    var privateKey = new PrivateKeyFile(gameConfig.SshKeyPath, keyPassphrase);
     var client = new SftpClient(SftpHost, SftpUsername, privateKey);
     client.Connect();
-    Console.WriteLine("SFTP: Connected to rhematic. Uploading...");
-    if (!client.Exists(Path.Combine($"{SftpRoot}/{updateDirectory}")))
+    Logger.LogInformation("Connected to rhematic.");
+    if (!client.Exists(Path.Combine($"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}")))
     {
-      Console.WriteLine($"SFTP: Remote directory {updateDirectory} does not exist. Will create it.");
-      client.CreateDirectory($"{SftpRoot}/{updateDirectory}");
-      client.CreateDirectory($"{SftpRoot}/{updateDirectory}/img");
+      Logger.LogInformation($"Remote directory {updateDirectory} does not exist. Will create it.");
+      client.CreateDirectory($"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}");
+      client.CreateDirectory($"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/img");
     }
-    client.UploadFile(new FileStream(Path.Combine(string.Empty, updateName, "index.html"), FileMode.Open),
-      $"{SftpRoot}/{updateDirectory}/index.html");
+    client.UploadFile(new FileStream(Path.Combine(gameConfig.UpdateRoot, updateName, "index.html"), FileMode.Open),
+      $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/index.html");
+    Logger.LogInformation("Uploaded update text.");
+    var imagesListing = client.ListDirectory(
+      $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/img")
+      .Select(il => il.Name);
+    var uploadList = imagesToUpload
+      .Where(img => !imagesListing.Contains(Path.GetFileName(img)))
+      .ToList();
+    Logger.LogInformation($"Uploading {uploadList.Count} new images.");
     if (uploadImages)
     {
-      foreach (var file in imagesToUpload)
+      foreach (var file in uploadList)
       {
         client.UploadFile(
-          new FileStream(file, FileMode.Open), $"{SftpRoot}/{updateDirectory}/img/{Path.GetFileName(file)}");
+          new FileStream(file, FileMode.Open), 
+          $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/img/{Path.GetFileName(file)}");
       }
     }
     client.Disconnect();
-    Console.WriteLine("SFTP: All files uploaded. Connection to rhematic closed.");
+    Logger.LogInformation("Uploaded all new images.");
   }
 }

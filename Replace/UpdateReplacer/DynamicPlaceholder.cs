@@ -23,6 +23,7 @@ public partial class DynamicPlaceholder
     { "d", DynamicPlaceholderTypes.DirectImage },
     { "v", DynamicPlaceholderTypes.AvsFrameImage },
     { "n", DynamicPlaceholderTypes.EnemyGraphicImage },
+    { "r", DynamicPlaceholderTypes.LegacyRhematicImage },
     { "f", DynamicPlaceholderTypes.EstablishingImage },
     { "e", DynamicPlaceholderTypes.EnemyInsert },
     { "i", DynamicPlaceholderTypes.ItemInsert },
@@ -40,7 +41,7 @@ public partial class DynamicPlaceholder
     { DynamicPlaceholderTypes.AvsFrameImage, "v" },
   };
   
-  private static readonly Dictionary<string, S32> ExpectedArgCounts = new()
+  private static readonly Dictionary<string, S32> MinArgCounts = new()
   {
     { "t", 1 }, // Image ID
     { "b", 1 }, // Image ID
@@ -49,6 +50,7 @@ public partial class DynamicPlaceholder
     { "d", 1 }, // Image name
     { "v", 1 }, // Image frame
     { "n", 1 }, // enemygraphic filename
+    { "r", 1 }, // img/Misc filename
     { "f", 2 }, // Facility name, time (24-hour, 0-indexed)
     { "e", 1 }, // Enemy name
     { "i", 1 }, // Item name
@@ -73,7 +75,7 @@ public partial class DynamicPlaceholder
   
   public DynamicPlaceholder(string rawText)
   {
-    if (ExpectedArgCounts.Any(eac => !PlaceholderTypeTokens.ContainsKey(eac.Key)))
+    if (MinArgCounts.Any(eac => !PlaceholderTypeTokens.ContainsKey(eac.Key)))
     {
       throw new KeyNotFoundException("Mismatch between PlaceholderTypeTokens keys and ExpectedArgCounts keys. " +
                                      "You need to fix them in DynamicPlaceholder.");
@@ -92,10 +94,10 @@ public partial class DynamicPlaceholder
     }
     Type = tokenType;
     Args = contents.Split("_");
-    if (ExpectedArgCounts[token] != Args.Length)
+    if (MinArgCounts[token] > Args.Length)
     {
       throw new ArgumentException($"Args count mismatch for dynamic placeholder type {Type} {rawText}. " +
-                                  $"Expected {ExpectedArgCounts[token]}, got {Args.Length}.");
+                                  $"Expected {MinArgCounts[token]}, got {Args.Length}.");
     }
   }
 

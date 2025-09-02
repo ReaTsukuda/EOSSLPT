@@ -50,6 +50,9 @@ public class Config
   public string AvsPath { get; init; }
   
   [JsonProperty]
+  public string RhematicSubdirectory { get; init; }
+  
+  [JsonProperty]
   public List<ReplacementToken> RhematicTokens { get; init; }
   
   /// <summary>
@@ -209,7 +212,7 @@ public class Config
       var result = new StringBuilder();
       foreach (var node in entry.Nodes)
       {
-        result.Append($"<a href=\"{node.MusicPath}\"><img src=\"..img/{node.ImagePath}\"></a>");
+        result.Append($"<a href=\"{node.MusicPath}\"><img src=\"../img/{node.ImagePath}\"></a>");
       }
       MusicPlaceholders.Add($"[{entry.Title}]", result.ToString());
     }
