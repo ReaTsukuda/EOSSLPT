@@ -69,7 +69,7 @@ public static class Program
     if (parseResult.GetValue(GameOption) != null
         && parseResult.GetValue(UpdateNameOption) != null)
     {
-      ReplaceAndUpload(parseResult.GetValue(GameOption)!,
+      ReplaceAndUpload(parseResult.GetValue(GameOption)!.ToUpper(),
         parseResult.GetValue(UpdateNameOption)!);
     }
     foreach (var parseError in parseResult.Errors)
@@ -96,6 +96,7 @@ public static class Program
     var updateText = LoadUpdate(gameConfig, updateName);
     var update = new Update(
       gameConfig,
+      game,
       Path.Combine(DbRoot, $"{game}Inserts.db"),
       Path.Combine(gameConfig.UpdateRoot, updateName), updateText, gameConfig.AvsPath);
     update.ProcessRhematicVersion();

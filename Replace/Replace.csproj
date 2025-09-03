@@ -7,6 +7,9 @@
         <Nullable>enable</Nullable>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <LangVersion>latestmajor</LangVersion>
+        <AssemblyName>EOR</AssemblyName>
+        <Company>Replace</Company>
+        <Product>Replace</Product>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
@@ -36,13 +39,13 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Reference Include="LibEtrian">
-        <HintPath>..\..\LibEtrian\LibEtrian\bin\Debug\net10.0\LibEtrian.dll</HintPath>
-      </Reference>
+      <ProjectReference Include="..\Shared\Shared.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Shared\Shared.csproj" />
+      <Reference Include="LibEtrian">
+        <HintPath>..\..\LibEtrian\LibEtrian\bin\Debug\net9.0\LibEtrian.dll</HintPath>
+      </Reference>
     </ItemGroup>
     
     <PropertyGroup>

@@ -13,7 +13,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
 {
   private const string FfmpegExeLocation = "C:/Misc/ffmpeg/ffmpeg.exe";
   private const string FfmpegAnimatedArgsFormat =
-    "-ss {1} -i {0} -t {2} -vcodec libwebp -vf crop=400:240:0:0 -lossless 0 " 
+    "-ss {1} -to {2} -i {0} -vcodec libwebp -vf crop=400:240:0:0 -lossless 0 " 
     + "-compression_level 3 -q:v 80 -an -vsync 0 -s 400:240 -loop 0 {3} -y"; 
   private const string FfmpegFrameArgsFormat =
     "-ss {1} -i {0} -vf crop=400:240:0:0 -frames:v 1 -s 400:240 -loop 0 {2} -y"; 
@@ -115,15 +115,18 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     var outputFilenameBase = dynamicPlaceholder.Args[0];
     var outputFilename = $"a{outputFilenameBase}.webp";
     var outputPath = Path.Combine(updateRoot, "ProcessedImages", outputFilename);
+    if (File.Exists(outputPath))
+    {
+      Logger.LogInformation($"Ignored {outputFilename}, file already exists");
+      return;
+    }
     var startFrame = S32.Parse(dynamicPlaceholder.Args[1]);
     var endFrame = S32.Parse(dynamicPlaceholder.Args[2]);
     var args = string.Format(
       FfmpegAnimatedArgsFormat, 
       avsPath, 
-      ReplaceLastOccurrence(Timecode.FromFrames(startFrame, 
-        videoFps, false).ToString(), ":", "."),
-      ReplaceLastOccurrence(Timecode.FromFrames(endFrame - startFrame, 
-        videoFps, false).ToString(), ":", "."),
+      (startFrame / 30.0d),
+      ((endFrame + 1) / 30.0d),
       outputPath);
     var processStartInfo = new ProcessStartInfo
     {

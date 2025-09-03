@@ -37,7 +37,7 @@ static class Program
     }
     if (parseResult.GetValue(GameOption) != null)
     {
-      GenerateInserts(parseResult.GetValue(GameOption)!);
+      GenerateInserts(parseResult.GetValue(GameOption)!.ToUpper());
     }
     foreach (var parseError in parseResult.Errors)
     {
@@ -58,9 +58,10 @@ static class Program
     {
       throw new SerializationException($"Unable to deserialize config for game: {game}");
     }
-    var processor = game switch
+    Processor processor = game switch
     {
       "EO4" => new EO4Processor(Path.Combine(DbRoot, $"{game}Inserts.db"), gameConfig),
+      "EO5" => new EO5Processor(Path.Combine(DbRoot, $"{game}Inserts.db"), gameConfig),
       _     => throw new NotImplementedException()
     };
     processor.Process();

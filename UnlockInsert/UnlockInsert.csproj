@@ -14,7 +14,7 @@
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
-      <OutputPath>C:\projects\EOSSLPT\Build\Debug\</OutputPath>
+      <OutputPath>C:\projects\EOSSLPT\Build\Release\</OutputPath>
     </PropertyGroup>
 
     <ItemGroup>

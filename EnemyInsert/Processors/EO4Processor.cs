@@ -77,7 +77,6 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     { 42, "Obtained by killing the enemy (u)while its head is bound(/u)." },
     { 44, "Obtained by killing the enemy (u)while its arms are bound(/u)." },
     { 46, "Obtained by killing the enemy (u)while its legs are bound(/u)." },
-    // This one is technically variable, but the only enemy with it, Berserker King, has an arg of 1.
     { 50, "Obtained by killing the enemy (u)on the first turn(/u)." },
     { 60, "Obtained if the conditional drop was not obtained." }
   };

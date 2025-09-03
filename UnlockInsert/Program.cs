@@ -30,32 +30,20 @@ static class Program
   {
     RootCommand rootCommand = new("Item insert generator for EOSSLPT");
     rootCommand.Options.Add(GameOption);
-    try
+    var parseResult = rootCommand.Parse(args);
+    if (parseResult == null)
     {
-      var parseResult = rootCommand.Parse(args);
-      if (parseResult == null)
-      {
-        throw new InvalidDataException("Unable to parse args");
-      }
-      if (parseResult.GetValue(GameOption) != null)
-      {
-        GenerateInserts(parseResult.GetValue(GameOption)!);
-      }
-      foreach (var parseError in parseResult.Errors)
-      {
-        Console.Error.WriteLine(parseError.Message);
-      }
-      Logger.LogInformation("Done.");
+      throw new InvalidDataException("Unable to parse args");
     }
-    catch (FileNotFoundException e)
+    if (parseResult.GetValue(GameOption) != null)
     {
-      Logger.LogError(e.Message);
+      GenerateInserts(parseResult.GetValue(GameOption)!.ToUpper());
     }
-    catch (Exception e)
+    foreach (var parseError in parseResult.Errors)
     {
-      Logger.LogError(e.Message);
-      throw;
+      Console.Error.WriteLine(parseError.Message);
     }
+    Logger.LogInformation("Done.");
   }
 
   static void GenerateInserts(string game)
@@ -70,9 +58,10 @@ static class Program
     {
       throw new SerializationException($"Unable to deserialize config for game: {game}");
     }
-    var processor = game switch
+    Processor processor = game switch
     {
       "EO4" => new EO4Processor(Path.Combine(DbRoot, $"{game}Inserts.db"), gameConfig),
+      "EO5" => new EO5Processor(Path.Combine(DbRoot, $"{game}Inserts.db"), gameConfig),
       _     => throw new NotImplementedException()
     };
     processor.Process();

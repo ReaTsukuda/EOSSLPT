@@ -85,8 +85,6 @@ public static class DropWriteupFormatter
       2 => equipUnlockInsert.SkipThird,
       _ => equipUnlockInsert.All
     };
-    // Hack for EO4.
-    if (insert.Name.Contains("Ancient ")) { return string.Empty; }
     return !string.IsNullOrWhiteSpace(insert.Explain)
       ? $"(li)[{insert.Icon}] (b){insert.Name}(/b) ((u){insert.Explain}(/u)): " +
         $"{madeFrom} {insert.Money}(/li)"

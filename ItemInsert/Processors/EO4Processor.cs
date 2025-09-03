@@ -165,7 +165,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
         let isMaterial = item.i <= 400
         let moneyString = isMaterial
           ? $"Sells for {item.ui.SellPrice} en."
-          : $"Costs {item.ui.BuyPrice} en."
+          : $"Costs {item.ui.BuyPrice}en."
         select new Shared.Inserts.ItemInsert(item.i, item.name, itemIcon, item.explain, moneyString))
       .ToList();
   }
@@ -186,7 +186,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
         eit.name,
         GetEquipIcon(eit.ei),
         GetEquipItemEffect(eit.ei),
-        $"Costs {eit.ei.BuyPrice} en."))
+        $"Costs {eit.ei.BuyPrice}en."))
       .ToList();
   }
 
