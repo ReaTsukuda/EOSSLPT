@@ -12,6 +12,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UnlockInsert", "UnlockInser
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GatherInsert", "GatherInsert\GatherInsert.csproj", "{4D48F359-8EB1-47D1-A678-A64606EAA996}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MakeUpdate", "MakeUpdate\MakeUpdate.csproj", "{3F03C439-5A8A-43B7-9465-B3E1F21D7A64}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MakeScene", "MakeScene\MakeScene.csproj", "{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,5 +46,13 @@ Global
 		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4D48F359-8EB1-47D1-A678-A64606EAA996}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F03C439-5A8A-43B7-9465-B3E1F21D7A64}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F03C439-5A8A-43B7-9465-B3E1F21D7A64}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F03C439-5A8A-43B7-9465-B3E1F21D7A64}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F03C439-5A8A-43B7-9465-B3E1F21D7A64}.Release|Any CPU.Build.0 = Release|Any CPU
+		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

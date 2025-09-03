@@ -24,24 +24,6 @@ public static class Program
 
   private static ILogger Logger = LoggerFactory.CreateLogger("Replace.Program");
 
-  private const string UpdateMetadataTemplate =
-    "(HeadersStart)\n" +
-    "Title: CHANGEME\n" +
-    "UpdateName: CHANGEME\n" +
-    "Directory: CHANGEME\n" +
-    "Next: CHANGEME\n" +
-    "Previous: CHANGEME\n" +
-    "UncommentNextUpdate: False\n" +
-    "(HeadersEnd)";
-
-  private const string SceneMetadataTemplate =
-    "(SceneHeadersStart)\n" +
-    "Title: CHANGEME\n" +
-    "Date: CHANGEME\n" +
-    "Time: CHANGEME\n" +
-    "Participants: CHANGEME\n" +
-    "(SceneHeadersEnd)";
-
   private const string SshKeyPassphraseEnvVarKey = "SSH_KEY_PASSPHRASE";
 
   static readonly Option<string> GameOption = new("--game", "-g")

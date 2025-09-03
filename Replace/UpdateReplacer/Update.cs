@@ -320,8 +320,8 @@ public partial class Update
     result.Append(EnemyInserts[nameTableMatch.i].Text);
     // Handle replacing rhematic tokens now, so that we can put the enemy scope ID in.
     GameConfig.RhematicTokens
-      .ForEach(rt => Result = Result.Replace(rt.Token, rt.ResolvesTo));
-    result = result.Replace("{id}", updateScopeId.ToString());
+      .ForEach(rt => result.Replace(rt.Token, rt.ResolvesTo));
+    result.Replace("{id}", updateScopeId.ToString());
     Result = Result.Replace(ep.RawText, result.ToString());
   }
 
