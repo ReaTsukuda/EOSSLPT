@@ -130,6 +130,7 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       UseInserts,
       EquipUnlockInserts,
       UseUnlockInserts,
-      null);
+      null,
+      true);
   }
 }

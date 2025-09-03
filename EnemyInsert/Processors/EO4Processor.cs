@@ -96,7 +96,7 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
       .Select((e, i) => (e, i))
       .ToDictionary(et => et.i, et => DropWriteupFormatter.GetDropWriteups(
         et.e.Drops, EquipUnlocks, UseUnlocks, EquipInserts, UseInserts, EquipUnlockInserts, UseUnlockInserts,
-        ConditionalDropStrings));
+        ConditionalDropStrings, true));
     // Enemy insert transaction. Clear tables first.
     Logger.LogInformation("Creating enemy insert transaction.");
     var command = connection.CreateCommand();

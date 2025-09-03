@@ -14,12 +14,13 @@ public static class DropWriteupFormatter
     Dictionary<S32, ItemInsert> useInserts,
     Dictionary<S32, UnlockInsert> equipUnlockInserts,
     Dictionary<S32, UnlockInsert> useUnlockInserts,
-    Dictionary<S32, string>? conditionalDropStrings)
+    Dictionary<S32, string>? conditionalDropStrings,
+    bool ignoreContainsAncient = false)
   {
     return string.Concat(drops
       .Where(d => d.ItemId != 0)
       .Select(d => GetDropWriteup(d, equipUnlocks, useUnlocks, equipInserts, useInserts, equipUnlockInserts,
-        useUnlockInserts, conditionalDropStrings)));
+        useUnlockInserts, conditionalDropStrings, ignoreContainsAncient)));
   }
 
   private static string GetDropWriteup(Drop drop,
@@ -29,7 +30,8 @@ public static class DropWriteupFormatter
     Dictionary<S32, ItemInsert> useInserts,
     Dictionary<S32, UnlockInsert> equipUnlockInserts,
     Dictionary<S32, UnlockInsert> useUnlockInserts,
-    Dictionary<S32, string>? conditionalDropStrings)
+    Dictionary<S32, string>? conditionalDropStrings,
+    bool ignoreContainsAncient)
   {
     var resultBuilder = new StringBuilder();
     var itemInsert = useInserts[drop.ItemId - 924];
@@ -63,9 +65,9 @@ public static class DropWriteupFormatter
       return resultBuilder.ToString();
     }
     equipItemsMade.ForEach(uet => resultBuilder.Append(
-      GetUnlockWriteup((uet.ue, uet.i), equipInserts, equipUnlockInserts, useItemId)));
+      GetUnlockWriteup((uet.ue, uet.i), equipInserts, equipUnlockInserts, useItemId, ignoreContainsAncient)));
     useItemsMade.ForEach(uet => resultBuilder.Append(
-      GetUnlockWriteup((uet.ue, uet.i + 1), useInserts, useUnlockInserts, useItemId)));
+      GetUnlockWriteup((uet.ue, uet.i + 1), useInserts, useUnlockInserts, useItemId, ignoreContainsAncient)));
     resultBuilder.Append("(/ul)");
     return resultBuilder.ToString();
   }
@@ -74,7 +76,8 @@ public static class DropWriteupFormatter
     (UnlockEntryV2 ue, S32 i) unlockTuple,
     Dictionary<S32, ItemInsert> itemInserts,
     Dictionary<S32, UnlockInsert> unlockInserts,
-    U16 useItemId)
+    U16 useItemId,
+    bool ignoreContainsAncient)
   {
     var insert = itemInserts[unlockTuple.i];
     var equipUnlockInsert = unlockInserts[unlockTuple.i];
@@ -85,6 +88,8 @@ public static class DropWriteupFormatter
       2 => equipUnlockInsert.SkipThird,
       _ => equipUnlockInsert.All
     };
+    // Hack for EO4.
+    if (ignoreContainsAncient && insert.Name.Contains("Ancient ")) { return string.Empty; }
     return !string.IsNullOrWhiteSpace(insert.Explain)
       ? $"(li)[{insert.Icon}] (b){insert.Name}(/b) ((u){insert.Explain}(/u)): " +
         $"{madeFrom} {insert.Money}(/li)"
