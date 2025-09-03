@@ -197,10 +197,13 @@ public partial class EO5Processor(string dbPath, Config gameConfig) : Processor(
     {
       Enemy = enemy,
       EnemyGraphic = enemy.InternalOrder < EnemyGraphicTable.Count 
-        ? EnemyGraphicTable[enemy.InternalOrder].ModelFilename.Replace(".bam", string.Empty)
+        ? EnemyGraphicTable[enemy.InternalOrder].ModelFilename
+          .Replace(".bam", string.Empty)
+          .Replace("en451b", "en451a")
         : "NONE",
       EnemyName = enemy.InternalOrder < EnemyNames.Count 
         ? EnemyNames[enemy.InternalOrder]
+          .Replace("Golem Body", "Amalgolem")
         : "NONE",
       HasSpecialSection = hasSpecial,
       SpecialString = special,
