@@ -41,9 +41,8 @@ public static class Util
 
   private static string FormatEnemySubsectionListString(string sectionString, string indentationToken)
   {
-    var indentationLevel = sectionString[..^sectionString.TrimStart().Length]
-      .GroupBy(_ => indentationToken)
-      .Count();
+    var regex = new Regex(indentationToken);
+    var indentationLevel = regex.Matches(sectionString).Count;
     return $"{string.Concat(Enumerable.Repeat("(ul)", indentationLevel))}" +
            $"(li){sectionString.Trim()}(/li)" +
            $"{string.Concat(Enumerable.Repeat("(/ul)", indentationLevel))}";
