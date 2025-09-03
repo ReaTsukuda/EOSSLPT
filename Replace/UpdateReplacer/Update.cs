@@ -56,7 +56,14 @@ public partial class Update
 
   private readonly string SceneTemplate;
 
-  public Update(Config gameConfig, string game, string dbPath, string updateRoot, string rawText, string avsPath)
+  public Update(
+    Config gameConfig,
+    string game, 
+    string dbPath, 
+    string updateRoot, 
+    string rawText, 
+    string avsPath,
+    S32 useItemOffset = 924)
   {
     GameConfig = gameConfig;
     EnemyNameTable = new Table(Path.Combine(GameConfig.GameDataRoot, "Monster", "Table", "enemynametable.tbl"));
@@ -266,12 +273,12 @@ public partial class Update
     {
       Logger.LogWarning($"Ambiguous item name {ip.Args[0]}, defaulting to first result");
     }
-    var isUseItem = nameTableMatches[0].i > 924;
+    var isUseItem = nameTableMatches[0].i > GameConfig.UseItemOffset;
     var itemInsert = isUseItem
-      ? UseInserts[nameTableMatches[0].i - 924]
+      ? UseInserts[nameTableMatches[0].i - GameConfig.UseItemOffset]
       : EquipInserts[nameTableMatches[0].i];
     var unlockInsert = isUseItem
-      ? UseUnlockInserts[nameTableMatches[0].i - 924]
+      ? UseUnlockInserts[nameTableMatches[0].i - GameConfig.UseItemOffset]
       : EquipUnlockInserts[nameTableMatches[0].i];
     var insertString = !string.IsNullOrWhiteSpace(itemInsert.Explain)
       ? $"[{itemInsert.Icon}] (b){itemInsert.Name}(/b) ((u){itemInsert.Explain}(/u)): " +
@@ -354,6 +361,7 @@ public partial class Update
     {
       throw new FileNotFoundException($"Could not find scene {Path.GetFileNameWithoutExtension(expectedScenePath)}");
     }
+    Logger.LogInformation($"Loading scene {sp.Args[0]}.");
     var sceneText = File.ReadAllText(expectedScenePath);
     var sceneHeaders = new SceneHeaders(SceneHeadersRegex().Match(sceneText).Value);
     var sceneObject = SceneTemplate

@@ -53,6 +53,9 @@ public class Config
   public string RhematicSubdirectory { get; init; }
   
   [JsonProperty]
+  public S32 UseItemOffset { get; init; }
+  
+  [JsonProperty]
   public List<ReplacementToken> RhematicTokens { get; init; }
   
   /// <summary>
