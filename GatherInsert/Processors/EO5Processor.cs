@@ -32,6 +32,13 @@ public class EO5Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
   private Dictionary<S32, ItemInsert> UseInserts = null!;
   private Dictionary<S32, UnlockInsert> UseUnlockInserts = null!;
 
+  private static readonly Dictionary<S32, string> GatherPointTypeStrings = new()
+  {
+    { 0, "Chop" },
+    { 1, "Mine" },
+    { 2, "Take"}
+  };
+
   public override void Process()
   {
     // Database setup.
@@ -101,6 +108,8 @@ public class EO5Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
           CoordToSector.X(gatherPoint.X),
           CoordToSector.Y(gatherPoint.Y),
           i,
+          $"(b)(u){gatherPoint.Floor}F {CoordToSector.Y(gatherPoint.Y)}{CoordToSector.X(gatherPoint.X)} " +
+          $"{GatherPointTypeStrings[gatherPoint.Type]} Point(/u)(/b)\n" +
           $"(ul)" +
           $"(li)Ambush Chance: {s.AmbushChance}%(/li)" +
           $"{GetGatherPointSetString(s)}" +
