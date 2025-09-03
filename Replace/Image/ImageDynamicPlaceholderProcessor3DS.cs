@@ -81,7 +81,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     var outputPath = Path.Combine(updateRoot, "ProcessedImages", outputFilename);
     if (File.Exists(outputPath))
     {
-      Logger.LogInformation($"Ignored {outputFilename}, file already exists");
+      Logger.LogDebug($"Ignored {outputFilename}, file already exists");
       return;
     }
     var image = SixLabors.ImageSharp.Image.Load(inputPath);
@@ -98,7 +98,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
   {
     if (File.Exists(dst))
     {
-      Logger.LogInformation($"Ignored {Path.GetFileName(dst)}, file already exists");
+      Logger.LogDebug($"Ignored {Path.GetFileName(dst)}, file already exists");
       return;
     }
     var image = SixLabors.ImageSharp.Image.Load(src);
@@ -117,7 +117,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     var outputPath = Path.Combine(updateRoot, "ProcessedImages", outputFilename);
     if (File.Exists(outputPath))
     {
-      Logger.LogInformation($"Ignored {outputFilename}, file already exists");
+      Logger.LogDebug($"Ignored {outputFilename}, file already exists");
       return;
     }
     var startFrame = S32.Parse(dynamicPlaceholder.Args[1]);
