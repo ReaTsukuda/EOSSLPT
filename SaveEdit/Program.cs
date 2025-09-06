@@ -1,5 +1,6 @@
 ﻿using System.CommandLine;
 using System.Runtime.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using SaveEdit.Processors;
@@ -8,7 +9,7 @@ using UnlockInsert.Processors;
 
 namespace SaveEdit;
 
-internal static class Program
+internal static partial class Program
 {
   public static readonly ILoggerFactory LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
     builder.AddSimpleConsole(options =>
@@ -17,7 +18,16 @@ internal static class Program
       options.TimestampFormat = "[HH:mm:ss] ";
     }));
 
+  [GeneratedRegex(@"[0-9]*?_")]
+  private static partial Regex SaveIdRegex();
+
   private static readonly ILogger Logger = LoggerFactory.CreateLogger("SaveEdit.Program");
+
+  private static readonly Option<string> GameOption = new("--game", "-g")
+  {
+    Description = "The game whose config to load",
+    Required = true
+  };
 
   private static readonly Option<string> SaveOption = new("--save", "-s")
   {
@@ -29,10 +39,14 @@ internal static class Program
     Description = "The name of the backup to restore"
   };
 
-  private static readonly Option<string> GameOption = new("--game", "-g")
+  private static readonly Option<bool> NoAssumeOption = new("--no-assume", "-na")
   {
-    Description = "The game whose config to load",
-    Required = true
+    Description = "Whether to automatically assign an ID to a save name that lacks one"
+  };
+
+  private static readonly Option<bool> OverwriteOption = new("--overwrite", "-o")
+  {
+    Description = "Whether to overwrite a save, even if it already exists"
   };
 
   private static void Main(string[] args)
@@ -41,6 +55,8 @@ internal static class Program
     rootCommand.Options.Add(GameOption);
     rootCommand.Options.Add(SaveOption);
     rootCommand.Options.Add(RestoreOption);
+    rootCommand.Options.Add(NoAssumeOption);
+    rootCommand.Options.Add(OverwriteOption);
     var parseResult = rootCommand.Parse(args);
     if (parseResult == null)
     {
@@ -49,12 +65,15 @@ internal static class Program
     if (parseResult.GetValue(GameOption) != null && parseResult.GetValue(SaveOption) != null)
     {
       Save(parseResult.GetValue(GameOption)!.ToUpper(),
-        parseResult.GetValue(SaveOption)!);
+        parseResult.GetValue(SaveOption)!,
+        parseResult.GetValue(NoAssumeOption),
+        parseResult.GetValue(OverwriteOption));
     }
     else if (parseResult.GetValue(GameOption) != null && parseResult.GetValue(RestoreOption) != null)
     {
       Restore(parseResult.GetValue(GameOption)!.ToUpper(),
-        parseResult.GetValue(RestoreOption)!);
+        parseResult.GetValue(RestoreOption)!,
+        parseResult.GetValue(NoAssumeOption));
     }
     else if (parseResult.GetValue(GameOption) != null)
     {
@@ -67,7 +86,45 @@ internal static class Program
     Logger.LogInformation("Done.");
   }
 
-  private static void Save(string game, string saveName)
+  private static void Save(string game, string saveName, bool noAssume, bool overwrite)
+  {
+    var bootConfig = BootConfig.Load();
+    if (!bootConfig.TryGetValue(game, out var gameConfigPath))
+    {
+      throw new ArgumentException($"No boot config entry for game: {game}");
+    }
+    var gameConfig = JsonConvert.DeserializeObject<Config>(File.ReadAllText(gameConfigPath));
+    if (gameConfig == null)
+    {
+      throw new SerializationException($"Unable to deserialize config for game: {game}");
+    }
+    var finalSaveName = noAssume
+      ? saveName
+      : ResolveSaveNameArg(gameConfig, saveName);
+    Processor processor = game switch
+    {
+      "EO5" => new EO5Processor(gameConfig),
+      _     => throw new NotImplementedException()
+    };
+    var matchingSaveName = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
+      .FirstOrDefault(sn => sn.Contains(saveName));
+    if (matchingSaveName != null && !overwrite)
+    {
+      Logger.LogError($"Matched existing save {Path.GetFullPath(matchingSaveName)} to name arg {saveName}. " +
+                      $"Will not overwrite.");
+      Logger.LogError($"Use --overwrite or -o to enable overwriting.");
+      return;
+    }
+    if (matchingSaveName != null && overwrite)
+    {
+      Logger.LogWarning($"Matched existing save {Path.GetFullPath(matchingSaveName)} to name arg {saveName}. " +
+                      $"Overwriting.");
+      finalSaveName = matchingSaveName;
+    }
+    processor.Save(finalSaveName);
+  }
+
+  private static void Restore(string game, string saveName, bool noAssume)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameConfigPath))
@@ -84,31 +141,29 @@ internal static class Program
       "EO5" => new EO5Processor(gameConfig),
       _     => throw new NotImplementedException()
     };
-    processor.Save(saveName);
+    processor.Restore(saveName);
   }
 
   private static string ResolveSaveNameArg(Config gameConfig, string arg)
   {
-    return string.Empty;
-  }
-
-  private static void Restore(string game, string saveName)
-  {
-    var bootConfig = BootConfig.Load();
-    if (!bootConfig.TryGetValue(game, out var gameConfigPath))
+    if (SaveIdRegex().IsMatch(arg))
     {
-      throw new ArgumentException($"No boot config entry for game: {game}");
+      var argId = int.Parse(SaveIdRegex().Match(arg).Value.Replace("_", string.Empty));
+      var idCollision = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
+        .Where(sn => SaveIdRegex().IsMatch(sn))
+        .Any(sn => argId == int.Parse(SaveIdRegex().Match(sn).Value.Replace("_", string.Empty)));
+      Logger.LogInformation($"ID already in {arg}, using directly.");
+      if (idCollision)
+      {
+        Logger.LogWarning($"ID {argId:D3} is already used on another save.");
+      }
+      return arg;
     }
-    var gameConfig = JsonConvert.DeserializeObject<Config>(File.ReadAllText(gameConfigPath));
-    if (gameConfig == null)
-    {
-      throw new SerializationException($"Unable to deserialize config for game: {game}");
-    }
-    Processor processor = game switch
-    {
-      "EO5" => new EO5Processor(gameConfig),
-      _     => throw new NotImplementedException()
-    };
-    processor.Save(saveName);
+    var numericId = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
+      .Where(sn => SaveIdRegex().IsMatch(sn))
+      .Max(sn => int.Parse(SaveIdRegex().Match(sn).Value.Replace("_", string.Empty))) + 1;
+    var assumedSaveName = $"{numericId:D3}_{arg}";
+    Logger.LogInformation($"Automatically assumed save name: {assumedSaveName}");
+    return assumedSaveName;
   }
 }
