@@ -16,6 +16,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MakeUpdate", "MakeUpdate\Ma
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MakeScene", "MakeScene\MakeScene.csproj", "{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaveEdit", "SaveEdit\SaveEdit.csproj", "{B58E6EA0-ACB8-4548-B7F9-07B82AF5B9AE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -54,5 +56,9 @@ Global
 		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{364B1B35-7C8C-4F85-943F-5A5C102D4EEF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B58E6EA0-ACB8-4548-B7F9-07B82AF5B9AE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B58E6EA0-ACB8-4548-B7F9-07B82AF5B9AE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B58E6EA0-ACB8-4548-B7F9-07B82AF5B9AE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B58E6EA0-ACB8-4548-B7F9-07B82AF5B9AE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
