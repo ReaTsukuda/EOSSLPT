@@ -1,6 +1,9 @@
 ﻿using System.CommandLine;
 using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
+using LibEtrian;
+using LibEtrian.Skill.Tree;
+using LibEtrian.Text.Types;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using SaveEdit.Processors;
@@ -72,8 +75,7 @@ internal static partial class Program
     else if (parseResult.GetValue(GameOption) != null && parseResult.GetValue(RestoreOption) != null)
     {
       Restore(parseResult.GetValue(GameOption)!.ToUpper(),
-        parseResult.GetValue(RestoreOption)!,
-        parseResult.GetValue(NoAssumeOption));
+        parseResult.GetValue(RestoreOption)!);
     }
     else if (parseResult.GetValue(GameOption) != null)
     {
@@ -124,7 +126,7 @@ internal static partial class Program
     processor.Save(finalSaveName);
   }
 
-  private static void Restore(string game, string saveName, bool noAssume)
+  private static void Restore(string game, string saveName)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameConfigPath))
@@ -136,12 +138,19 @@ internal static partial class Program
     {
       throw new SerializationException($"Unable to deserialize config for game: {game}");
     }
+    var matchingSaveName = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
+      .FirstOrDefault(sn => sn.Contains(saveName));
+    if (matchingSaveName == null)
+    {
+      Logger.LogError($"Unable to match name arg {saveName}");
+      return;
+    }
     Processor processor = game switch
     {
       "EO5" => new EO5Processor(gameConfig),
       _     => throw new NotImplementedException()
     };
-    processor.Restore(saveName);
+    processor.Restore(matchingSaveName);
   }
 
   private static string ResolveSaveNameArg(Config gameConfig, string arg)

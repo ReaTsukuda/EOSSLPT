@@ -1,9 +1,14 @@
 ﻿using LibEtrian.Save.EO5;
+using Microsoft.Extensions.Logging;
+using SaveEdit.Processors;
 
 namespace SaveEdit.SaveYmlModels.EO5;
 
 public class CharacterYmlModelEO5
 {
+  private static ILogger Logger = Program.LoggerFactory.CreateLogger<CharacterYmlModelEO5>();
+  
+  public S32 Index { get; init; }
   public string Name { get; init; }
   public string ClassName { get; init; }
   public S32 Race { get; init; }
@@ -23,10 +28,12 @@ public class CharacterYmlModelEO5
 
   public CharacterYmlModelEO5(
     CharacterEO5 character,
+    S32 index,
     List<string> playerSkillNames,
     List<string> raceSkillNames,
     List<string> equipItemNames)
   {
+    Index = index;
     Name = character.Name;
     ClassName = character.ClassName;
     Race = character.Race;
@@ -41,6 +48,37 @@ public class CharacterYmlModelEO5
       .ToList();
     ClassSkillLevels = GetClassSkillLevelsDict(character, playerSkillNames);
     RaceSkillLevels = GetRaceSkillLevelsDict(character, raceSkillNames);
+  }
+
+  public void ApplyToCharacter(CharacterEO5 character, List<string> equipItemNames)
+  {
+    character.Name = Name;
+    character.ClassName = ClassName;
+    character.Race = (U8)Race;
+    character.Class = (U8)Class;
+    character.Level = (U8)Level;
+    character.Exp = Exp;
+    character.AvailableSp = (U8)AvailableSp;
+    character.CurrentHp = (S16)CurrentHp;
+    character.CurrentTp = (S16)CurrentTp;
+    character.Equipment.Clear();
+    character.Equipment.AddRange(Equipment
+      .Select(eqm => eqm.ToItemEO5(equipItemNames)));
+    ClassSkillLevels
+      .Select(((kvp, i) => (kvp, i)))
+      .ToList()
+      .ForEach(kvpt => character.ClassSkillLevels[kvpt.i] = (U8)kvpt.kvp.Value);
+    RaceSkillLevels
+      .Select(((kvp, i) => (kvp, i)))
+      .ToList()
+      .ForEach(kvpt =>
+      {
+        // Account for skipping over the universal union skills.
+        var realSkillIndex = kvpt.i > 14
+          ? kvpt.i + 4
+          : kvpt.i;
+        character.RaceSkillLevels[realSkillIndex] = (U8)kvpt.kvp.Value;
+      });
   }
 
   private Dictionary<string, S32> GetClassSkillLevelsDict(CharacterEO5 character, List<string> playerSkillNames)
@@ -63,9 +101,9 @@ public class CharacterYmlModelEO5
             : (Class - 11) / 2;
         }
         var skillIndex = 2 + (baseClass * 30) + skillOffset + i;
-        return ($"{playerSkillNames[skillIndex]} ({skillIndex:D3})", sl);
+        return ($"{playerSkillNames[skillIndex]}", sl);
       })
-      .ToDictionary(slt => slt.Item1.Replace("’", "'"), slt => (S32)slt.sl);
+      .ToDictionary(slt => slt.Item1, slt => (S32)slt.sl);
   }
 
   private Dictionary<string, S32> GetRaceSkillLevelsDict(CharacterEO5 character, List<string> raceSkillNames)
@@ -75,10 +113,10 @@ public class CharacterYmlModelEO5
       .Select((sl, i) =>
       {
         var skillIndex = 1 + (character.Race * 24) + i;
-        return ($"{raceSkillNames[skillIndex]} ({skillIndex:D3})", sl, i);
+        return ($"{raceSkillNames[skillIndex]}", sl, i);
       })
       // Filter out the innately-known union skills.
       .Where(slt => slt.i is < 15 or > 18)
-      .ToDictionary(slt => slt.Item1.Replace("’", "'"), slt => (S32)slt.sl);
+      .ToDictionary(slt => slt.Item1, slt => (S32)slt.sl);
   }
 }

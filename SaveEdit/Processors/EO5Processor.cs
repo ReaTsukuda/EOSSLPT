@@ -30,7 +30,7 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
       sf, 
       Path.Combine(GameConfig.SaveArchiveRoot, saveName, Path.GetFileName(sf)), 
       true));
-    Logger.LogInformation($"Copied save files.");
+    Logger.LogInformation($"Copied save files to backup path.");
     WriteSaveYml(Path.Combine(GameConfig.SaveArchiveRoot, saveName));
     Logger.LogInformation($"Exported save to YAML.");
   }
@@ -44,10 +44,30 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
       .WithIndentedSequences()
       .Build();
     var yml = serializer.Serialize(ymlModel);
-    File.WriteAllText(Path.Combine(savePath, "Save.yml"), yml);
+    File.WriteAllText(Path.Combine(savePath, "Save.yml"), yml.Replace("’", "'"));
   }
 
   public override void Restore(string saveName)
   {
+    // Copying .sav files to the Citra save directory.
+    var savePath = Path.Combine(GameConfig.SaveArchiveRoot, saveName);
+    var saveFiles = Directory.GetFiles(savePath, "*.sav").ToList();
+    saveFiles.ForEach(sf => File.Copy(
+      sf, 
+      Path.Combine(GameConfig.CitraSaveLocation, Path.GetFileName(sf)), 
+      true));
+    Logger.LogInformation($"Copied save files to Citra save path.");
+    // Loading the save YAML.
+    var deserializer = new DeserializerBuilder()
+      .WithNamingConvention(PascalCaseNamingConvention.Instance)
+      .Build();
+    var ymlModel = deserializer.Deserialize<SaveYmlModelEO5>(
+      File.ReadAllText(Path.Combine(savePath, "Save.yml")).Replace("'", "’"));
+    Logger.LogInformation($"Loaded save YAML.");
+    var gameSaveFilePath = Path.Combine(GameConfig.CitraSaveLocation, "m500_game.sav");
+    var save = new SaveEO5(File.ReadAllBytes(gameSaveFilePath));
+    ymlModel.ApplyToSave(GameConfig, save);
+    File.WriteAllBytes(gameSaveFilePath, save.GetModifiedBinaryData());
+    Logger.LogInformation($"Wrote modified game save file.");
   }
 }
