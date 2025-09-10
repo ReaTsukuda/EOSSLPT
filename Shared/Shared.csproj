@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net9.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
@@ -17,9 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Reference Include="LibEtrian">
-        <HintPath>..\..\LibEtrian\LibEtrian\bin\Debug\net10.0\LibEtrian.dll</HintPath>
-      </Reference>
+      <ProjectReference Include="..\..\LibEtrian\LibEtrian\LibEtrian.csproj" />
     </ItemGroup>
     
     <PropertyGroup>
@@ -28,6 +26,14 @@
 
     <PropertyGroup>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <OutputPath>../Build/Debug/</OutputPath>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+      <OutputPath>../Build/Release/</OutputPath>
     </PropertyGroup>
 
 </Project>

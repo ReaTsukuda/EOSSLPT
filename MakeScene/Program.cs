@@ -65,10 +65,11 @@ static class Program
   static void MakeScene(string game, string sceneName)
   {
     var bootConfig = BootConfig.Load();
-    if (!bootConfig.TryGetValue(game, out var gameConfigPath))
+    if (!bootConfig.TryGetValue(game, out var gameValues))
     {
       throw new ArgumentException($"No boot config entry for game: {game}");
     }
+    var gameConfigPath = gameValues[BootConfig.GameConfigPathKey];
     var gameConfig = JsonConvert.DeserializeObject<Config>(File.ReadAllText(gameConfigPath));
     if (gameConfig == null)
     {

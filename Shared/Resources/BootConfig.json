@@ -1,5 +1,14 @@
 {
-  "EO4": "C:/Users/Realga/Dropbox/eo4_lp/Config.json",
-  "EO5": "C:/Users/Realga/Dropbox/EO5/Config.json",
-  "EO2U": "C:/Users/Realga/Dropbox/EO2U/Config.json"
+  "EO4": {
+    "GameConfigPath": "C:/Users/Realga/Dropbox/eo4_lp/Config.json",
+    "DbPath": "C:/Users/Realga/Dropbox/eo4_lp/EO4Inserts.db"
+  },
+  "EO5": {
+    "GameConfigPath": "C:/Users/Realga/Dropbox/EO5/Config.json",
+    "DbPath": "C:/Users/Realga/Dropbox/EO5/EO5Inserts.db"
+  },
+  "EO2U": {
+    "GameConfigPath": "C:/Users/Realga/Dropbox/EO2U/Config.json",
+    "DbPath": "C:/Users/Realga/Dropbox/EO2U/EO2UInserts.db"
+  }
 }
