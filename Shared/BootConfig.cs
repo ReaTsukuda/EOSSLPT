@@ -11,10 +11,10 @@ public static class BootConfig
   public static Dictionary<string, Dictionary<string, string>> Load()
   {
     return JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, string>>>(
-             File.ReadAllText(
+             PathUtil.ApplyPathReplacements(File.ReadAllText(
                Path.Combine(Path.GetDirectoryName(Assembly.GetEntryAssembly()?.Location) ?? string.Empty, 
                  "Resources", 
-                 "BootConfig.json")))
+                 "BootConfig.json"))))
            ?? throw new InvalidOperationException("Unable to deserialize boot config");
   }
 }

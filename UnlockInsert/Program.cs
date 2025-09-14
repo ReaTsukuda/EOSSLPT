@@ -61,8 +61,8 @@ static class Program
     }
     Processor processor = game switch
     {
-      "EO4" => new EO4Processor(Path.Combine(DbRoot, $"{game}Inserts.db"), gameConfig),
-      "EO5" => new EO5Processor(Path.Combine(DbRoot, $"{game}Inserts.db"), gameConfig),
+      "EO4" => new EO4Processor(gameValues[BootConfig.DbPathKey], gameConfig),
+      "EO5" => new EO5Processor(gameValues[BootConfig.DbPathKey], gameConfig),
       _     => throw new NotImplementedException()
     };
     processor.Process();

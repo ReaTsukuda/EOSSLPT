@@ -1,6 +1,5 @@
 ﻿using LibEtrian;
 using LibEtrian.Item;
-using LibEtrian.Item.Equip;
 using LibEtrian.Text.Types;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
@@ -111,7 +110,7 @@ public class EO5Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     var unlockIdOffset = useTable
       ? 1
       : 0;
-    // This resolves the unlock table into an enumerable of (ItemId, Name, Unlocks).
+    // This resolves the unlock table into an IEnumerable of (ItemId, Name, Unlocks).
     var unlockReqs = unlocks
       .Select((ue, i) =>
       {

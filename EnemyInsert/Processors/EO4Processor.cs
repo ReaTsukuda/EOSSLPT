@@ -122,6 +122,7 @@ public partial class EO4Processor(string dbPath, Config gameConfig) : Processor(
     command.CommandText = "END";
     command.ExecuteNonQuery();
     Logger.LogInformation("Executed transaction successfully.");
+    connection.Close();
   }
 
   private void LoadCachedInserts(SqliteConnection connection)

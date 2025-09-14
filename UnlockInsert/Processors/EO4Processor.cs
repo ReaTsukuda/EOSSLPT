@@ -53,6 +53,9 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     connection.Open();
     // Clear tables first.
     var command = connection.CreateCommand();
+    command.CommandText = "BEGIN";
+    command.ExecuteNonQuery();
+    command = connection.CreateCommand();
     command.CommandText = @"DELETE FROM EquipUnlock;";
     command.ExecuteNonQuery();
     Logger.LogInformation("Cleared EquipUnlock successfully.");
@@ -88,7 +91,11 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
       command.Parameters.AddWithValue("$Cost", unlock.Strings[CostKey]);
       command.ExecuteNonQuery();
     }
-    Logger.LogInformation("Wrote unlock unlock strings successfully.");
+    // Execute transaction.
+    command = connection.CreateCommand();
+    command.CommandText = "END";
+    command.ExecuteNonQuery();
+    Logger.LogInformation("Executed transaction successfully.");
     connection.Close();
   }
 

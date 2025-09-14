@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using Replace.Image;
 
 namespace Replace.UpdateReplacer;
 
@@ -108,6 +109,9 @@ public partial class DynamicPlaceholder
       throw new InvalidOperationException($"Called ToImgTag on a dynamic placeholder that is not an image type: " +
                                           $"{this}");
     }
-    return $"<img src=\"img/{PlaceholderTypeTokenReverseLookup[Type]}{Args[0]}.webp\">";
+    var extension = Type == DynamicPlaceholderTypes.DirectImage
+      ? "webp"
+      : ImageDynamicPlaceholderProcessor3DS.OutputExtension;
+    return $"<img src=\"img/{PlaceholderTypeTokenReverseLookup[Type]}{Args[0]}.{extension}\">";
   }
 }

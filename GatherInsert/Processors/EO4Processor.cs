@@ -44,10 +44,10 @@ public class EO4Processor(string dbPath, Config gameConfig) : Processor(dbPath, 
     // Enemy insert transaction. Clear tables first.
     Logger.LogInformation("Creating gather insert transaction.");
     var command = connection.CreateCommand();
-    command.CommandText = "DELETE FROM GatherInserts;";
+    command.CommandText = "BEGIN";
     command.ExecuteNonQuery();
     command = connection.CreateCommand();
-    command.CommandText = "BEGIN";
+    command.CommandText = "DELETE FROM GatherInserts;";
     command.ExecuteNonQuery();
     foreach (var point in gatherInsertsByPoint)
     {

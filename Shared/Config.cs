@@ -9,6 +9,10 @@ namespace Shared;
 /// </summary>
 public class Config
 {
+  private const string GameDataRootEnvVarKey = "EO_GAME_DATA_ROOT";
+  private const string SshKeyRootEnvVarKey = "SSH_KEY_ROOT";
+  private const string FootageRootEnvVarKey = "FOOTAGE_ROOT";
+
   [JsonProperty]
   private string SslptDataRootRaw { get; init; }
   
@@ -36,7 +40,9 @@ public class Config
   public string SaveArchiveRoot { get; private set; }
   
   [JsonProperty]
-  public string SshKeyPath { get; init; }
+  private string SshKeyPathRaw { get; init; }
+  
+  public string SshKeyPath { get; private set; }
   
   [JsonProperty]
   private string CitraSaveLocationRaw { get; init; }
@@ -44,10 +50,14 @@ public class Config
   public string CitraSaveLocation { get; private set; }
   
   [JsonProperty]
-  public string GameDataRoot { get; init; }
+  private string GameDataRootRaw { get; init; }
+  
+  public string GameDataRoot { get; private set; }
   
   [JsonProperty]
-  public string AvsPath { get; init; }
+  private string AvsPathRaw { get; init; }
+  
+  public string AvsPath { get; private set; }
   
   [JsonProperty]
   public string RhematicSubdirectory { get; init; }
@@ -153,6 +163,9 @@ public class Config
     SetSslptDataRootLiteralPath();
     SetSaveArchiveRootLiteralPath();
     SetCitraSaveLocationLiteralPath();
+    SetGameDataRootLiteralPath();
+    SetSshKeyPathLiteralPath();
+    SetAvsPathLiteralPath();
     AddEntries(CharacterPortraits, string.Empty);
     if (SympathyPortraits != null)
     {
@@ -198,6 +211,39 @@ public class Config
     CitraSaveLocation = CitraSaveLocationRaw;
     CitraSaveLocation = CitraSaveLocation.Replace("{User}", 
       Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+  }
+
+  private void SetGameDataRootLiteralPath()
+  {
+    GameDataRoot = GameDataRootRaw;
+    if (!Environment.GetEnvironmentVariables().Contains(GameDataRootEnvVarKey))
+    {
+      throw new InvalidOperationException($"Env vars does not contain {GameDataRootEnvVarKey}");
+    }
+    GameDataRoot = GameDataRoot.Replace("{GameDataRoot}", 
+      Environment.GetEnvironmentVariable(GameDataRootEnvVarKey));
+  }
+
+  private void SetSshKeyPathLiteralPath()
+  {
+    SshKeyPath = SshKeyPathRaw;
+    if (!Environment.GetEnvironmentVariables().Contains(SshKeyRootEnvVarKey))
+    {
+      throw new InvalidOperationException($"Env vars does not contain {SshKeyRootEnvVarKey}");
+    }
+    SshKeyPath = SshKeyPathRaw.Replace("{SshKeyRoot}", 
+      Environment.GetEnvironmentVariable(SshKeyRootEnvVarKey));
+  }
+
+  private void SetAvsPathLiteralPath()
+  {
+    AvsPath = AvsPathRaw;
+    if (!Environment.GetEnvironmentVariables().Contains(FootageRootEnvVarKey))
+    {
+      throw new InvalidOperationException($"Env vars does not contain {FootageRootEnvVarKey}");
+    }
+    AvsPath = AvsPathRaw.Replace("{FootageRoot}", 
+      Environment.GetEnvironmentVariable(FootageRootEnvVarKey));
   }
 
   private void AddEntries(Dictionary<string, string> source, string prefix)

@@ -10,7 +10,6 @@ namespace Replace;
 
 public static class Program
 {
-  private const string DbRoot = "C:/projects/EOSSLPT";
   private const string SftpHost = "rhematic.net";
   private const string SftpUsername = "realga";
   private const string SftpRoot = "/var/www/rhematic";
@@ -80,7 +79,7 @@ public static class Program
     var update = new Update(
       gameConfig,
       game,
-      Path.Combine(DbRoot, $"{game}Inserts.db"),
+      gameValues[BootConfig.DbPathKey],
       Path.Combine(gameConfig.UpdateRoot, updateName), updateText, gameConfig.AvsPath);
     update.ProcessRhematicVersion();
     var processedImagesPath = Path.Combine(gameConfig.UpdateRoot, updateName, "ProcessedImages");
