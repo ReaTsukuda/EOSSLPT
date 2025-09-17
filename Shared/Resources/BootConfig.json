@@ -1,4 +1,8 @@
 {
+  "EO3": {
+    "GameConfigPath": "{User}/Dropbox/EO3HD/Config.json",
+    "DbPath": "{User}/Dropbox/EO3HD/EO3Inserts.db"
+  },
   "EO4": {
     "GameConfigPath": "{User}/Dropbox/eo4_lp/Config.json",
     "DbPath": "{User}/Dropbox/eo4_lp/EO4Inserts.db"
