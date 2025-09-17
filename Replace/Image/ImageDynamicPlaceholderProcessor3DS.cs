@@ -17,6 +17,9 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
   private const string FfmpegAnimatedArgsFormat =
     "-ss {1} -to {2} -i {0} -vcodec libsvtav1 -vf crop=400:240:0:0 -lossless 0 " 
     + "-crf 15 -an -vsync 0 -s 400:240 -loop 0 {3} -y"; 
+  private const string FfmpegAnimatedArgsBothScreensFormat =
+    "-ss {1} -to {2} -i {0} -vcodec libsvtav1 -lossless 0 " 
+    + "-crf 15 -an -vsync 0 -loop 0 {3} -y"; 
   private const string FfmpegFrameArgsFormat =
     "-ss {1} -i {0} -vf crop=400:240:0:0 -frames:v 1 -s 400:240 -loop 0 {2} -y"; 
   
@@ -131,8 +134,12 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     }
     var startFrame = S32.Parse(dynamicPlaceholder.Args[1]);
     var endFrame = S32.Parse(dynamicPlaceholder.Args[2]);
+    // Switch to the both screens args if any optional args are present.
+    var argsFormat = dynamicPlaceholder.Args.Length > 3
+      ? FfmpegAnimatedArgsBothScreensFormat
+      : FfmpegAnimatedArgsFormat;
     var args = string.Format(
-      FfmpegAnimatedArgsFormat, 
+      argsFormat, 
       avsPath, 
       (startFrame / 30.0d),
       ((endFrame + 1) / 30.0d),
