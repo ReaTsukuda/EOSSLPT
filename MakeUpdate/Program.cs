@@ -36,7 +36,6 @@ static class Program
     "Title: CHANGEME\n" +
     "UpdateName: CHANGEME\n" +
     "Directory: CHANGEME\n" +
-    "Next: CHANGEME\n" +
     "Previous: CHANGEME\n" +
     "UncommentNextUpdate: False\n" +
     "(HeadersEnd)";
