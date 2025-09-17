@@ -83,6 +83,7 @@ public class CharacterYmlModelEO5
 
   private Dictionary<string, S32> GetClassSkillLevelsDict(CharacterEO5 character, List<string> playerSkillNames)
   {
+    // Base classes only have 10 skills, so account for that.
     var classSkillTakeAmount = Class < 10
       ? 10
       : 20;
@@ -90,16 +91,22 @@ public class CharacterYmlModelEO5
       .Take(classSkillTakeAmount)
       .Select((sl, i) =>
       {
+        // The below math is for figuring out at what offset a given class's skills start at. If we're dealing with a
+        // class's second specialization, then the spec's skills start at 20 after the base class's skills. If we're
+        // dealing with a class's first specialization, then the offset is just 10.
         var skillOffset = S32.IsEvenInteger(Class) || i < 10 || Class < 10
           ? 0
           : 10;
         var baseClass = Class;
+        // Classes with an ID over 10 are specializations, so we have to actually perform logic to figure out what the
+        // base class for the spec class is.
         if (Class >= 10)
         {
           baseClass = S32.IsEvenInteger(Class)
             ? (Class - 10) / 2
             : (Class - 11) / 2;
         }
+        // There's an initial offset of 2 to skip over the dummy skill, followed by Attack.
         var skillIndex = 2 + (baseClass * 30) + skillOffset + i;
         return ($"{playerSkillNames[skillIndex]}", sl);
       })
@@ -108,6 +115,7 @@ public class CharacterYmlModelEO5
 
   private Dictionary<string, S32> GetRaceSkillLevelsDict(CharacterEO5 character, List<string> raceSkillNames)
   {
+    // The logic for setting race skills is much simpler than class skills, since race skills 
     return character.RaceSkillLevels
       .Take(24)
       .Select((sl, i) =>

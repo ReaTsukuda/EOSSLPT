@@ -20,7 +20,10 @@ public class EquipmentYmlModelEO5
 
   public ItemEO5 ToItemEO5(List<string> equipItemNames)
   {
+    // Gets the item name without the ID.
     var cleanItemName = Id.Split(" (")[0].Replace(" (", string.Empty);
+    // Checks to see which items have that name. Ambiguities and failed matches will fall back to the ID in the 
+    // property name.
     var matchingNames = equipItemNames.Select((ein, i) => (ein, i))
       .Where(eint => eint.ein == cleanItemName)
       .ToList();
