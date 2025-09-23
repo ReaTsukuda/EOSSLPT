@@ -52,7 +52,7 @@ public partial class Update
   private Dictionary<S32, ItemInsert> UseInserts = null!;
   private Dictionary<S32, UnlockInsert> UseUnlockInserts = null!;
   private Dictionary<S32, EnemyInsert> EnemyInserts = null!;
-  private Dictionary<(S32, string, string, S32), GatherInsert> GatherInserts = new();
+  private Dictionary<(S32, S32, string, string, S32), GatherInsert> GatherInserts = new();
 
   private readonly string SceneTemplate;
 
@@ -189,7 +189,7 @@ public partial class Update
     sqlQuery = "SELECT * FROM GatherInserts";
     connection.Query<GatherInsert>(sqlQuery)
       .ToList()
-      .ForEach(gi => GatherInserts.TryAdd((gi.Floor, gi.XSector, gi.YSector, gi.SetId), gi));
+      .ForEach(gi => GatherInserts.TryAdd((gi.Floor, gi.PointId, gi.XSector, gi.YSector, gi.SetId), gi));
     connection.Close();
     Logger.LogInformation("Loaded inserts from db.");
   }
@@ -337,7 +337,17 @@ public partial class Update
 
   private void ResolveGatherInsertPlaceholder(DynamicPlaceholder ep)
   {
-    var keyTuple = (S32.Parse(ep.Args[0]), ep.Args[2], ep.Args[1], S32.Parse(ep.Args[3]));
+    // The point ID logic is to help resolve collisions between different points in the same sector, such as
+    // Golden Deer Keep A3, which has both a take and mine point in it.
+    var pointId = GatherInserts
+      .FirstOrDefault(gi =>
+        gi.Key.Item1 == S32.Parse(ep.Args[0]) && gi.Key.Item3 == ep.Args[2] && gi.Key.Item4 == ep.Args[1])
+      .Key.Item2;
+    if (ep.Args.Length == 5)
+    {
+      pointId = S32.Parse(ep.Args[4]);
+    }
+    var keyTuple = (S32.Parse(ep.Args[0]), pointId, ep.Args[2], ep.Args[1], S32.Parse(ep.Args[3]));
     Result = Result.Replace(ep.RawText, $"(GatherStart){GatherInserts[keyTuple].Text}(End)");
   }
 
@@ -479,6 +489,15 @@ public partial class Update
   {
     Logger.LogInformation("Processing images.");
     ImageDpProcessor.ProcessImages(ImagePlaceholders);
+    // Hack to make sure everything is processed. Since switching to Linux, I've been running into an occasional
+    // issue where the processor reports "all done" before everything is actually written. I assume this is an
+    // issue with the AVIF library I'm using. Since I don't want to delve into that mess to fix it, this should
+    // do: stall until the processed images directory's file count matches the expected count.
+    var processedDirListing = Directory.GetFiles(Path.Combine(UpdateRoot, "ProcessedImages"));
+    while (processedDirListing.Length != ImagePlaceholders.Count)
+    {
+      processedDirListing = Directory.GetFiles(UpdateRoot, "ProcessedImages");
+    }
     Logger.LogInformation("Finished processing images.");
     return ImageDpProcessor.ProcessedImages;
   }
