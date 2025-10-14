@@ -53,33 +53,33 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     Task.WaitAll(tasks);
   }
 
-  private void ProcessImage(DynamicPlaceholder dynamicPlaceholder)
+  private async Task ProcessImage(DynamicPlaceholder dynamicPlaceholder)
   {
     switch (dynamicPlaceholder.Type)
     {
       case DynamicPlaceholderTypes.TopScreenImage:
-        ProcessIndexedImage(dynamicPlaceholder, TopScreenRegion);
+        await ProcessIndexedImage(dynamicPlaceholder, TopScreenRegion);
         break;
       case DynamicPlaceholderTypes.BottomScreenImage:
-        ProcessIndexedImage(dynamicPlaceholder, BottomScreenRegion);
+        await ProcessIndexedImage(dynamicPlaceholder, BottomScreenRegion);
         break;
       case DynamicPlaceholderTypes.UncroppedImage:
-        ProcessIndexedImage(dynamicPlaceholder);
+        await ProcessIndexedImage(dynamicPlaceholder);
         break;
       case DynamicPlaceholderTypes.DirectImage:
-        ProcessDirectImage(Path.Combine(updateRoot, "RawImages", $"{dynamicPlaceholder.Args[0]}.png"),
+        await ProcessDirectImage(Path.Combine(updateRoot, "RawImages", $"{dynamicPlaceholder.Args[0]}.png"),
           Path.Combine(updateRoot, "ProcessedImages", $"d{dynamicPlaceholder.Args[0]}.webp"));
         break;
       case DynamicPlaceholderTypes.AvsFrameImage:
-        ProcessAvsFrameImage(dynamicPlaceholder);
+        await ProcessAvsFrameImage(dynamicPlaceholder);
         break;
       case DynamicPlaceholderTypes.AnimatedImage:
-        ProcessAnimatedImage(dynamicPlaceholder);
+        await ProcessAnimatedImage(dynamicPlaceholder);
         break;
     }
   }
 
-  private void ProcessIndexedImage(DynamicPlaceholder dynamicPlaceholder, Rectangle? cropRegion = null)
+  private async Task ProcessIndexedImage(DynamicPlaceholder dynamicPlaceholder, Rectangle? cropRegion = null)
   {
     var imageIndex = ParseImageIndexArg(dynamicPlaceholder);
     var inputPath = RawImagePaths[imageIndex];
@@ -101,12 +101,12 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     {
       image.Mutate(img => img.Crop(cropRegion.Value));
     }
-    image.Save(outputPath, LossyEncoder);
+    await image.SaveAsync(outputPath, LossyEncoder);
     ProcessedImages.Add(outputPath);
     Logger.LogInformation($"Processed {outputFilename}");
   }
 
-  private void ProcessDirectImage(string src, string dst)
+  private async Task ProcessDirectImage(string src, string dst)
   {
     if (File.Exists(dst))
     {
@@ -114,15 +114,16 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
       return;
     }
     var image = SixLabors.ImageSharp.Image.Load(src);
-    image.Save(dst, LosslessWebpEncoder);
+    await image.SaveAsync(dst, LosslessWebpEncoder);
     ProcessedImages.Add(dst);
     Logger.LogInformation($"Processed {Path.GetFileName(dst)}");
   }
 
   // Image placeholders are 1-indexed, but internally we are 0-indexed, so we decrement to account for that.
-  private S32 ParseImageIndexArg(DynamicPlaceholder dynamicPlaceholder) => S32.Parse(dynamicPlaceholder.Args[0]) - 1;
+  private S32 ParseImageIndexArg(DynamicPlaceholder dynamicPlaceholder) => 
+    S32.Parse(dynamicPlaceholder.Args[0]) - 1;
   
-  private void ProcessAnimatedImage(DynamicPlaceholder dynamicPlaceholder)
+  private async Task ProcessAnimatedImage(DynamicPlaceholder dynamicPlaceholder)
   {
     var outputFilenameBase = dynamicPlaceholder.Args[0];
     var outputFilename = $"a{outputFilenameBase}.avif";
@@ -154,12 +155,12 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
       Arguments = args
     };
     using var ffmpegInstance = Process.Start(processStartInfo)!;
-    ffmpegInstance.WaitForExit();
+    await ffmpegInstance.WaitForExitAsync();
     ProcessedImages.Add(outputPath);
     Logger.LogInformation($"Processed {outputFilename}");
   }
 
-  private void ProcessAvsFrameImage(DynamicPlaceholder dynamicPlaceholder)
+  private async Task ProcessAvsFrameImage(DynamicPlaceholder dynamicPlaceholder)
   {
     var outputFilenameBase = dynamicPlaceholder.Args[0];
     var outputFilename = $"v{outputFilenameBase}.png";
@@ -186,18 +187,10 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
       Arguments = args
     };
     using var ffmpegInstance = Process.Start(processStartInfo)!;
-    ffmpegInstance.WaitForExit();
+    await ffmpegInstance.WaitForExitAsync();
     var webpOutputPath = Path.Combine(updateRoot, "ProcessedImages", $"v{outputFilenameBase}.{OutputExtension}");
     SixLabors.ImageSharp.Image.Load(pngOutputPath).Save(webpOutputPath, LossyEncoder);
     ProcessedImages.Add(webpOutputPath);
     Logger.LogInformation($"Processed {outputFilename}");
-  }
-  
-  private static string ReplaceLastOccurrence(string source, string find, string replace)
-  {
-    var place = source.LastIndexOf(find, StringComparison.Ordinal);
-    return place == -1 
-      ? source 
-      : source.Remove(place, find.Length).Insert(place, replace);
   }
 }

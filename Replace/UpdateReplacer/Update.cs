@@ -489,15 +489,6 @@ public partial class Update
   {
     Logger.LogInformation("Processing images.");
     ImageDpProcessor.ProcessImages(ImagePlaceholders);
-    // Hack to make sure everything is processed. Since switching to Linux, I've been running into an occasional
-    // issue where the processor reports "all done" before everything is actually written. I assume this is an
-    // issue with the AVIF library I'm using. Since I don't want to delve into that mess to fix it, this should
-    // do: stall until the processed images directory's file count matches the expected count.
-    var processedDirListing = Directory.GetFiles(Path.Combine(UpdateRoot, "ProcessedImages"));
-    while (processedDirListing.Length != ImagePlaceholders.Count)
-    {
-      processedDirListing = Directory.GetFiles(UpdateRoot, "ProcessedImages");
-    }
     Logger.LogInformation("Finished processing images.");
     return ImageDpProcessor.ProcessedImages;
   }
