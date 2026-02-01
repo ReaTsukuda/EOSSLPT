@@ -1,6 +1,8 @@
 ﻿using System.Runtime.Serialization;
 using System.Text;
 using Newtonsoft.Json;
+using Shared.ConfigObjects;
+
 namespace Shared;
 
 /// <summary>
@@ -124,6 +126,12 @@ public class Config
   /// </summary>
   [JsonProperty]
   private List<MusicEntry> Music { get; init; }
+
+  /// <summary>
+  /// Player characters.
+  /// </summary>
+  [JsonProperty]
+  public List<PlayerCharacter> PlayerCharacters { get; init; }
 
   /// <summary>
   /// Music placeholders.
