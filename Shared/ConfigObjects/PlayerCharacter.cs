@@ -26,4 +26,6 @@ public class PlayerCharacter
   /// </summary>
   [JsonProperty]
   public List<string> Tags { get; init; }
+  
+  public override string ToString() => Name;
 }

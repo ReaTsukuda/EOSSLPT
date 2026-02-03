@@ -1,4 +1,5 @@
-﻿using System.Runtime.Serialization;
+﻿using System.Runtime.CompilerServices;
+using System.Runtime.Serialization;
 using System.Text;
 using Newtonsoft.Json;
 using Shared.ConfigObjects;
@@ -131,7 +132,7 @@ public class Config
   /// Player characters.
   /// </summary>
   [JsonProperty]
-  public List<PlayerCharacter> PlayerCharacters { get; init; }
+  public List<PlayerCharacter>? PlayerCharacters { get; init; }
 
   /// <summary>
   /// Music placeholders.
