@@ -23,10 +23,34 @@ public static class Program
     Required = true
   };
 
+  static readonly Option<string> MandatoryOption = new("--mandatory", "-m")
+  {
+    Description = "Which characters are mandatory (input as a single quoted string, separated by commas)",
+    Required = false,
+    DefaultValueFactory = _ => string.Empty
+  };
+
+  static readonly Option<string> ExcludeOption = new("--exclude", "-e")
+  {
+    Description = "Which characters should be excluded (input as a single quoted string, separated by commas)",
+    Required = false,
+    DefaultValueFactory = _ => string.Empty
+  };
+
+  static readonly Option<string> RaceSkillsOption = new("--race-skills", "-r")
+  {
+    Description = "Which race skills need to be considered (input as a single quoted string, separated by commas)",
+    Required = false,
+    DefaultValueFactory = _ => string.Empty
+  };
+
   static void Main(string[] args)
   {
     RootCommand rootCommand = new("Party randomizer for EOSSLPT");
     rootCommand.Options.Add(GameOption);
+    rootCommand.Options.Add(MandatoryOption);
+    rootCommand.Options.Add(ExcludeOption);
+    rootCommand.Options.Add(RaceSkillsOption);
     var parseResult = rootCommand.Parse(args);
     if (parseResult == null)
     {
@@ -37,12 +61,11 @@ public static class Program
       var config = LoadConfig(parseResult.GetValue(GameOption)!);
       if (config.PlayerCharacters != null)
       {
-        // TODO: obvious.
-        var test = new PartyRandomizer(config.PlayerCharacters);
-        while (true)
-        {
-          test.RandomizeEO5(new List<string>(), new List<string>());
-        }
+        var randomizer = new PartyRandomizer(config.PlayerCharacters);
+        List<string> mandatory = CsvOptionToList(parseResult.GetValue(MandatoryOption)!);
+        List<string> excluded = CsvOptionToList(parseResult.GetValue(ExcludeOption)!);
+        List<string> raceSkills = CsvOptionToList(parseResult.GetValue(RaceSkillsOption)!);
+        randomizer.RandomizeEO5(mandatory, excluded, raceSkills);
       }
     }
     foreach (var parseError in parseResult.Errors)
@@ -50,6 +73,13 @@ public static class Program
       Console.Error.WriteLine(parseError.Message);
     }
     Logger.LogInformation("Done.");
+  }
+
+  private static List<string> CsvOptionToList(string input)
+  {
+    return string.IsNullOrWhiteSpace(input) 
+      ? [] 
+      : input.Split(",").Select(ins => ins.Trim()).ToList();
   }
 
   private static Config LoadConfig(string game)

@@ -14,11 +14,6 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
   /// The current pool of valid characters.
   /// </summary>
   private Dictionary<PlayerCharacter, int> ValidCharacters;
-
-  /// <summary>
-  /// The weight assigned to a character when they are mandatory.
-  /// </summary>
-  private const int MandatoryWeight = 999999;
   
   /// <summary>
   /// The weight adjustment for characters whose mandatory row no longer has any room.
@@ -29,25 +24,36 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
   /// The weight adjustment for characters tagged with DisablesEvasion when the current party has any characters
   /// tagged with LowAccuracy.
   /// </summary>
-  private const int DisablesEvasionSynergyWeightAdjustment = 10;
+  private const int DisablesEvasionSynergyWeightAdjustment = 5;
 
   /// <summary>
   /// The weight adjustment for characters tagged with LowAccuracy when the current party has any characters
   /// tagged with DisablesEvasion.
   /// </summary>
-  private const int LowAccuracySynergyWeightAdjustment = 5;
+  private const int LowAccuracySynergyWeightAdjustment = 2;
 
   /// <summary>
   /// The weight adjustment for characters tagged with CoreDefense when the current party has any other characters
   /// tagged with CoreDefense.
   /// </summary>
-  private const int CoreDefenseOverlapWeightAdjustment = -5;
+  private const int CoreDefenseOverlapWeightAdjustment = -2;
 
   /// <summary>
   /// The weight adjustment for characters tagged with Summons when the current party has any other characters
   /// tagged with Summons.
   /// </summary>
-  private const int SummonsOverlapWeightAdjustment = -5;
+  private const int SummonsOverlapWeightAdjustment = -4;
+
+  /// <summary>
+  /// The weight adjustment for characters tagged with StabDamage when the current party has any characters tagged
+  /// with Chains in it (so, functionally, when Rouge is in the party).
+  /// </summary>
+  private const int StabDamageForChainsWeightAdjustment = 2;
+  
+  /// <summary>
+  /// The initial weight that characters are assigned.
+  /// </summary>
+  private const int InitialWeight = 20;
 
   private const string FrontlinerTag = "Front";
   private const string BacklinerTag = "Back";
@@ -58,7 +64,44 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
   private const string SummonsTag = "Summons";
   private const string PrefersFrontTag = "PrefersFront";
   private const string PrefersBackTag = "PrefersBack";
-  private const int InitialWeight = 20;
+  private const string ChainsTag = "Chains";
+  private const string StabDamageTag = "StabDamage";
+  private const string EarthlainTag = "Earthlain";
+  private const string CelestrianTag = "Celestrian";
+  private const string TherianTag = "Therian";
+  private const string BrouniTag = "Brouni";
+
+  /// <summary>
+  /// The passives associated with each race in EO5.
+  /// </summary>
+  private static readonly Dictionary<string, List<string>> RaceSkills = new()
+  {
+    {
+      "Earthlain", [
+        "Forage Skill",
+        "Animal Care"
+      ]
+    },
+    {
+      "Celestrian", [
+        "Detect Mana",
+        "Night Vision"
+      ]
+    },
+    { 
+      "Therian", [
+        "Hunting Skill",
+        "Reflexes",
+        "Brute Strength"
+      ]
+    },
+    {
+      "Brouni", [
+        "Animal Care",
+        "Reflexes"
+      ]
+    }
+  };
 
   /// <summary>
   /// Generate a random EO5 party.
@@ -67,9 +110,9 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
   /// <param name="excluded">Which player characters to exclude from the randomization.</param>
   /// <param name="mode">Which configuration mode to use for determining the physical party layout.</param>
   public void RandomizeEO5(
-    List<string> mandatory, 
-    List<string> excluded, 
-    PartyConfigurationModes mode = PartyConfigurationModes.Random)
+    List<string> mandatory,
+    List<string> excluded,
+    List<string> raceSkills)
   {
     LogConfigurations(mandatory, excluded);
     // Determine the physical party layout.
@@ -104,7 +147,39 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
       }
       Logger.LogInformation("Seed character: {Seed}.", rolledCharacter.Name);
     }
-    // Perform iterations until the party is full.
+    // Perform iterations to determine the characters who will fill race skill requirements.
+    // If there's an unrecognized race skill, bail out.
+    var knownRaceSkills = RaceSkills.Values
+      .SelectMany(rsl => rsl
+        .Select(rs => rs)).ToList();
+    if (raceSkills.Any(rsi => !knownRaceSkills.Contains(rsi)))
+    {
+      throw new ArgumentException($"Unknown race skill: {raceSkills.First(rsi => !knownRaceSkills.Contains(rsi))}");
+    }
+    // Once we've passed that speedbump, roll a random character that knows a given race skill, then add them to the
+    // party. BUG: this can probably result in 4/1 or 1/4 parties depending on how many race skills are requested.
+    foreach (var raceSkill in raceSkills)
+    {
+      var neededRace = RaceSkills
+        .First(rsp => rsp.Value.Contains(raceSkill)).Key;
+      // Check what races are already in the party. If one of the extant characters possesses this skill, then
+      // skip to the next loop iteration.
+      if (party.Any(pc => pc.Tags.Contains(neededRace)))
+      {
+        Logger.LogInformation("{Skill} requirement already fulfilled.", raceSkill);
+        continue;
+      }
+      // Otherwise, select a random character of the needed race.
+      var charactersOfRace = ValidCharacters
+        .Where(vc => vc.Key.Tags.Contains(neededRace)).ToList();
+      var rolledIndex = Rng.Next(0, charactersOfRace.Count);
+      party.Add(charactersOfRace[rolledIndex].Key);
+      ValidCharacters.Remove(charactersOfRace[rolledIndex].Key);
+      Logger.LogInformation("{Skill} character: {Character}.",
+        raceSkill,
+        charactersOfRace[rolledIndex].Key.Name);
+    }
+    // Perform weighting iterations and character selection until the party is full.
     while (party.Count < 5)
     {
       WeightIterationGeneric(party, 
@@ -161,8 +236,15 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
     }
     front = front.OrderBy(pc => pc.SortOrder).ToList();
     back = back.OrderBy(pc => pc.SortOrder).ToList();
-    Logger.LogInformation("Front: {Format}", string.Join(" / ", front));
-    Logger.LogInformation("Back: {Format}", string.Join(" / ", back));
+    if (front.Count > 3 || back.Count > 3)
+    {
+      Logger.LogError("One of the rows has more than 3 characters in it. TOO BAD!");
+    }
+    else
+    {
+      Logger.LogInformation("Front: {Format}", string.Join(" / ", front));
+      Logger.LogInformation("Back: {Format}", string.Join(" / ", back));
+    }
   }
 
   /// <summary>
@@ -231,7 +313,12 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
   /// <param name="party">The current party.</param>
   private void WeightIterationEO5(List<PlayerCharacter> party)
   {
-    
+    // If the party contains any characters tagged with Chains, any characters that are tagged with StabDamage
+    // get their weight increased.
+    if (party.Any(pc => pc.Tags.Contains(ChainsTag)))
+    {
+      AdjustWeightOfCharactersWithTag(StabDamageTag, StabDamageForChainsWeightAdjustment);
+    }
   }
 
   private void RollPartyMember(List<PlayerCharacter> party)
@@ -292,24 +379,5 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
     {
       Logger.LogInformation("Excluding {Excluded}.", string.Join(", ", excluded));
     }
-  }
-
-  /// <summary>
-  /// Options for determining the physical layout of the party.
-  /// </summary>
-  public enum PartyConfigurationModes
-  {
-    /// <summary>
-    /// Let randomness determine whether the party is 3/2 or 2/3.
-    /// </summary>
-    Random,
-    /// <summary>
-    /// Force a 3/2 party.
-    /// </summary>
-    FrontHeavy,
-    /// <summary>
-    /// Force a 2/3 party.
-    /// </summary>
-    BackHeavy
   }
 }
