@@ -13,9 +13,9 @@ public class CharacterYmlModelEO5
   public string ClassName { get; init; }
   public S32 Race { get; init; }
   public S32 Class { get; init; }
-  public S32 Level { get; init; }
-  public S32 Exp { get; init; }
-  public S32 AvailableSp { get; init; }
+  public S32 Level { get; set; }
+  public S32 Exp { get; set; }
+  public S32 AvailableSp { get; set; }
   public S32 CurrentHp { get; init; }
   public S32 CurrentTp { get; init; }
   public List<EquipmentYmlModelEO5> Equipment { get; init; }

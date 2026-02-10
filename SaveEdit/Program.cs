@@ -28,8 +28,7 @@ internal static partial class Program
 
   private static readonly Option<string> GameOption = new("--game", "-g")
   {
-    Description = "The game whose config to load",
-    Required = true
+    Description = "The game whose config to load"
   };
 
   private static readonly Option<string> SaveOption = new("--save", "-s")
@@ -52,15 +51,29 @@ internal static partial class Program
     Description = "Whether to overwrite a save, even if it already exists"
   };
 
+  private static readonly Option<S32> CatchupExpOption = new("--catchup-exp", "-x")
+  {
+    Description = "Whether to apply catchup EXP, and if so, what stratum this save is in",
+    DefaultValueFactory = _ => -1
+  };
+
   private static void Main(string[] args)
   {
+    // Not doing this breaks SJIS text on Linux.
+    System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
     RootCommand rootCommand = new("Save data manager for EOSSLPT");
     rootCommand.Options.Add(GameOption);
     rootCommand.Options.Add(SaveOption);
     rootCommand.Options.Add(RestoreOption);
     rootCommand.Options.Add(NoAssumeOption);
     rootCommand.Options.Add(OverwriteOption);
+    rootCommand.Options.Add(CatchupExpOption);
     var parseResult = rootCommand.Parse(args);
+    if (args.Contains("-h"))
+    {
+      rootCommand.Parse("-h").Invoke();
+      return;
+    }
     if (parseResult == null)
     {
       throw new InvalidDataException("Unable to parse args");
@@ -70,7 +83,8 @@ internal static partial class Program
       Save(parseResult.GetValue(GameOption)!.ToUpper(),
         parseResult.GetValue(SaveOption)!,
         parseResult.GetValue(NoAssumeOption),
-        parseResult.GetValue(OverwriteOption));
+        parseResult.GetValue(OverwriteOption),
+        parseResult.GetValue(CatchupExpOption));
     }
     else if (parseResult.GetValue(GameOption) != null && parseResult.GetValue(RestoreOption) != null)
     {
@@ -88,7 +102,7 @@ internal static partial class Program
     Logger.LogInformation("Done.");
   }
 
-  private static void Save(string game, string saveName, bool noAssume, bool overwrite)
+  private static void Save(string game, string saveName, bool noAssume, bool overwrite, S32 catchupExp)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameValues))
@@ -110,7 +124,7 @@ internal static partial class Program
       _     => throw new NotImplementedException()
     };
     var matchingSaveName = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
-      .FirstOrDefault(sn => sn.Contains(saveName));
+      .FirstOrDefault(sn => sn.Contains(finalSaveName));
     if (matchingSaveName != null && !overwrite)
     {
       Logger.LogError($"Matched existing save {Path.GetFullPath(matchingSaveName)} to name arg {saveName}. " +
@@ -124,7 +138,7 @@ internal static partial class Program
                       $"Overwriting.");
       finalSaveName = matchingSaveName;
     }
-    processor.Save(finalSaveName);
+    processor.Save(finalSaveName, catchupExp != -1, catchupExp);
   }
 
   private static void Restore(string game, string saveName)
@@ -169,6 +183,12 @@ internal static partial class Program
         Logger.LogWarning($"ID {argId:D3} is already used on another save.");
       }
       return arg;
+    }
+    // Just immediately return the arg, autoformatted with a 0 ID, if the saves dir is empty.
+    if (Directory.GetDirectories(gameConfig.SaveArchiveRoot).Length == 0)
+    {
+      Logger.LogInformation($"Automatically assumed save name: 000_{arg}");
+      return $"000_{arg}";
     }
     var numericId = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
       .Where(sn => SaveIdRegex().IsMatch(sn))
