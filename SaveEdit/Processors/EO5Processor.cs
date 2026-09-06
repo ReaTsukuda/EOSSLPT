@@ -118,9 +118,10 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
     13222326,
     13805288,
     14408298,
+    99999999
   ];
 
-  private static readonly List<S32> StratumLevelOffsets = [1, 2, 2, 3, 3, 6];
+  private static readonly List<S32> StratumLevelOffsets = [2, 2, 3, 3, 4, 6];
 
   public override void Save(string saveName, bool catchupExp, S32 stratum)
   {
@@ -150,6 +151,7 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
       .Build();
     var yml = serializer.Serialize(ymlModel);
     File.WriteAllText(Path.Combine(savePath, "Save.yml"), yml.Replace("’", "'"));
+    File.WriteAllText(Path.Combine(savePath, "SaveOriginal.yml"), yml.Replace("’", "'"));
   }
 
   private void ApplyCatchupExp(List<CharacterYmlModelEO5> characters, S32 stratum)
@@ -173,11 +175,11 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
         character.Exp = floorExp;
       }
       var expDifference = maxExp - character.Exp;
-      var expFactor = Math.Pow(rng.NextDouble(), 1.60f);
+      var expFactor = Math.Pow(rng.NextDouble(), 1.30f);
       var addedExp = (S32)(expDifference * expFactor);
       character.Exp += addedExp;
-      var closestLevelThreshold = LevelThresholds.First(lt => lt >= character.Exp);
-      var applicableLevel = LevelThresholds.IndexOf(closestLevelThreshold);
+      var closestLevelThreshold = LevelThresholds.First(lt => lt > character.Exp);
+      var applicableLevel = LevelThresholds.IndexOf(closestLevelThreshold) - 1;
       if (applicableLevel > character.Level)
       {
         Logger.LogInformation("{Character} has leveled up from {Before} to {After}.", 

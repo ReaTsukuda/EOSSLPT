@@ -308,7 +308,7 @@ public class PartyRandomizer(List<PlayerCharacter> playerCharacters)
   }
 
   /// <summary>
-  /// Updates every character's weight based on the current party state, using EO5-specifif factors.
+  /// Updates every character's weight based on the current party state, using EO5-specific factors.
   /// </summary>
   /// <param name="party">The current party.</param>
   private void WeightIterationEO5(List<PlayerCharacter> party)

@@ -124,7 +124,7 @@ internal static partial class Program
       _     => throw new NotImplementedException()
     };
     var matchingSaveName = Directory.GetDirectories(gameConfig.SaveArchiveRoot)
-      .FirstOrDefault(sn => sn.Contains(finalSaveName));
+      .FirstOrDefault(sn => sn.Contains(saveName));
     if (matchingSaveName != null && !overwrite)
     {
       Logger.LogError($"Matched existing save {Path.GetFullPath(matchingSaveName)} to name arg {saveName}. " +
