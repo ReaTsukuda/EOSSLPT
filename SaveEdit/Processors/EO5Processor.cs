@@ -156,7 +156,7 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
 
   private void ApplyCatchupExp(List<CharacterYmlModelEO5> characters, S32 stratum)
   {
-    Logger.LogInformation("Stratum is set to S{Stratum}. I hope, for your sake, that this is correct!", stratum);
+    Logger.LogWarning("Stratum is set to S{Stratum}. I hope, for your sake, that this is correct!", stratum);
     var maxLevel = characters.Max(ch => ch.Level);
     var maxExp = characters.Max(ch => ch.Exp);
     var floorLevel = maxLevel - StratumLevelOffsets[stratum - 1] < 1
@@ -166,8 +166,24 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
     var rng = new Random();
     foreach (var character in characters)
     {
+      // Don't apply catchup EXP to the character(s) with the highest EXP in the guild, or to characters who were just
+      // in the update (checked by seeing if they have the "in party" flag set).
       if (character.Exp == maxExp)
       {
+        Logger.LogInformation("Skipping {Character} for catchup EXP; is at max EXP. (Lv{Level}, {CurrentExp}/{NextExp} EXP)",
+          character.Name,
+          character.Level,
+          character.Exp,
+          LevelThresholds.First(lt => lt > character.Exp));
+        continue;
+      }
+      if (character.InParty)
+      {
+        Logger.LogInformation("Skipping {Character} for catchup EXP; is in the party. (Lv{Level}, {Exp}/{NextExp} EXP)",
+          character.Name,
+          character.Level,
+          character.Exp,
+          LevelThresholds.First(lt => lt > character.Exp));
         continue;
       }
       if (character.Exp < floorExp)
@@ -175,20 +191,30 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
         character.Exp = floorExp;
       }
       var expDifference = maxExp - character.Exp;
-      var expFactor = Math.Pow(rng.NextDouble(), 1.30f);
+      var expFactor = Math.Pow(rng.NextDouble(), 1.40f);
       var addedExp = (S32)(expDifference * expFactor);
       character.Exp += addedExp;
       var closestLevelThreshold = LevelThresholds.First(lt => lt > character.Exp);
       var applicableLevel = LevelThresholds.IndexOf(closestLevelThreshold) - 1;
       if (applicableLevel > character.Level)
       {
-        Logger.LogInformation("{Character} has leveled up from {Before} to {After}.", 
+        var previousLevel = character.Level;
+        character.Level = applicableLevel;
+        character.AvailableSp += (applicableLevel - previousLevel);
+        Logger.LogInformation("{Character} has leveled up from {Before} to {After}. ({Exp}/{NextExp} EXP)", 
+          character.Name,
+          previousLevel,
+          applicableLevel,
+          character.Exp,
+          LevelThresholds.First(lt => lt > character.Exp));
+      }
+      else
+      {
+        Logger.LogInformation("{Character}'s level did not increase. (Lv{Level}, {Exp}/{NextExp} EXP)", 
           character.Name, 
           character.Level,
-          applicableLevel);
-        var levelDifference = applicableLevel - character.Level;
-        character.Level = applicableLevel;
-        character.AvailableSp += levelDifference;
+          character.Exp,
+          LevelThresholds.First(lt => lt > character.Exp));
       }
     }
   }

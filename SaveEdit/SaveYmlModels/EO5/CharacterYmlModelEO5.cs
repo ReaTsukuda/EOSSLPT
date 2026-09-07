@@ -10,6 +10,7 @@ public class CharacterYmlModelEO5
   
   public S32 Index { get; init; }
   public string Name { get; init; }
+  public bool InParty { get; init; }
   public string ClassName { get; init; }
   public S32 Race { get; init; }
   public S32 Class { get; init; }
@@ -35,6 +36,7 @@ public class CharacterYmlModelEO5
   {
     Index = index;
     Name = character.Name;
+    InParty = (character.Status & 2) == 2;
     ClassName = character.ClassName;
     Race = character.Race;
     Class = character.Class;
