@@ -41,7 +41,7 @@ public static class Program
     new("--force-process-images", "-f")
   {
     Description = "If true, forces images to be processed even if they already exist",
-    DefaultValueFactory = _ => true 
+    DefaultValueFactory = _ => false 
   };
 
   static void Main(string[] args)
