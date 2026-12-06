@@ -15,13 +15,13 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
 {
   private const string FfmpegPathEnvVarName = "FFMPEG_PATH";
   private const string FfmpegAnimatedArgsFormat =
-    "-ss {1} -to {2} -i {0} -vcodec libsvtav1 -vf crop=400:240:0:0 -lossless 0 " 
-    + "-crf 15 -an -vsync 0 -s 400:240 -loop 0 {3} -y"; 
+    "-hide_banner -ss {1} -to {2} -f avisynth -i {0} -vcodec libsvtav1 -vf crop=400:240:0:0 -lossless 0 " 
+    + "-crf 15 -an -s 400:240 -loop 0 {3} -y"; 
   private const string FfmpegAnimatedArgsBothScreensFormat =
-    "-ss {1} -to {2} -i {0} -vcodec libsvtav1 -lossless 0 " 
-    + "-crf 15 -an -vsync 0 -loop 0 {3} -y"; 
+    "-hide_banner -ss {1} -to {2} -f avisynth -i {0} -vcodec libsvtav1 -lossless 0 " 
+    + "-crf 15 -an -loop 0 {3} -y"; 
   private const string FfmpegFrameArgsFormat =
-    "-ss {1} -i {0} -vf crop=400:240:0:0 -frames:v 1 -s 400:240 -loop 0 {2} -y"; 
+    "-hide_banner -ss {1} -f avisynth -i {0} -vf crop=400:240:0:0 -frames:v 1 -s 400:240 -loop 0 {2} -y"; 
   
   private static ILogger Logger = Program.LoggerFactory.CreateLogger<ImageDynamicPlaceholderProcessor3DS>();
 
@@ -41,45 +41,50 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
 
   private List<string> RawImagePaths;
 
-  public void ProcessImages(List<DynamicPlaceholder> dynamicPlaceholders)
+  public void ProcessImages(List<DynamicPlaceholder> dynamicPlaceholders, bool forceProcessImages)
   {
     RawImagePaths = Directory.GetFiles(Path.Combine(updateRoot, "RawImages"))
       .OrderBy(ip => ip, StringComparison.OrdinalIgnoreCase.WithNaturalSort())
       .ToList();
     var tasks = dynamicPlaceholders
       .Distinct(new DynamicPlaceholderComparer())
-      .Select(dp => Task.Run(() => ProcessImage(dp)))
+      .Select(dp => Task.Run(() => ProcessImage(dp, forceProcessImages)))
       .ToArray();
     Task.WaitAll(tasks);
   }
 
-  private async Task ProcessImage(DynamicPlaceholder dynamicPlaceholder)
+  private async Task ProcessImage(DynamicPlaceholder dynamicPlaceholder, bool forceProcessImages)
   {
     switch (dynamicPlaceholder.Type)
     {
       case DynamicPlaceholderTypes.TopScreenImage:
-        await ProcessIndexedImage(dynamicPlaceholder, TopScreenRegion);
+        await ProcessIndexedImage(dynamicPlaceholder, forceProcessImages, TopScreenRegion);
         break;
       case DynamicPlaceholderTypes.BottomScreenImage:
-        await ProcessIndexedImage(dynamicPlaceholder, BottomScreenRegion);
+        await ProcessIndexedImage(dynamicPlaceholder, forceProcessImages, BottomScreenRegion);
         break;
       case DynamicPlaceholderTypes.UncroppedImage:
-        await ProcessIndexedImage(dynamicPlaceholder);
+        await ProcessIndexedImage(dynamicPlaceholder, forceProcessImages);
         break;
       case DynamicPlaceholderTypes.DirectImage:
-        await ProcessDirectImage(Path.Combine(updateRoot, "RawImages", $"{dynamicPlaceholder.Args[0]}.png"),
-          Path.Combine(updateRoot, "ProcessedImages", $"d{dynamicPlaceholder.Args[0]}.webp"));
+        await ProcessDirectImage(
+          Path.Combine(updateRoot, "RawImages", $"{dynamicPlaceholder.Args[0]}.png"),
+          Path.Combine(updateRoot, "ProcessedImages", $"d{dynamicPlaceholder.Args[0]}.webp"), 
+          forceProcessImages);
         break;
       case DynamicPlaceholderTypes.AvsFrameImage:
-        await ProcessAvsFrameImage(dynamicPlaceholder);
+        await ProcessAvsFrameImage(dynamicPlaceholder, forceProcessImages);
         break;
       case DynamicPlaceholderTypes.AnimatedImage:
-        await ProcessAnimatedImage(dynamicPlaceholder);
+        await ProcessAnimatedImage(dynamicPlaceholder, forceProcessImages);
         break;
     }
   }
 
-  private async Task ProcessIndexedImage(DynamicPlaceholder dynamicPlaceholder, Rectangle? cropRegion = null)
+  private async Task ProcessIndexedImage(
+    DynamicPlaceholder dynamicPlaceholder, 
+    bool forceProcessImages,
+    Rectangle? cropRegion = null)
   {
     var imageIndex = ParseImageIndexArg(dynamicPlaceholder);
     var inputPath = RawImagePaths[imageIndex];
@@ -91,7 +96,7 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
       _                                         => $"{dynamicPlaceholder.Args[0]}.{OutputExtension}"
     };
     var outputPath = Path.Combine(updateRoot, "ProcessedImages", outputFilename);
-    if (File.Exists(outputPath))
+    if (File.Exists(outputPath) && !forceProcessImages)
     {
       Logger.LogDebug($"Ignored {outputFilename}, file already exists");
       return;
@@ -106,9 +111,9 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     Logger.LogInformation($"Processed {outputFilename}");
   }
 
-  private async Task ProcessDirectImage(string src, string dst)
+  private async Task ProcessDirectImage(string src, string dst, bool forceProcessImages)
   {
-    if (File.Exists(dst))
+    if (File.Exists(dst) && !forceProcessImages)
     {
       Logger.LogDebug($"Ignored {Path.GetFileName(dst)}, file already exists");
       return;
@@ -123,12 +128,12 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
   private S32 ParseImageIndexArg(DynamicPlaceholder dynamicPlaceholder) => 
     S32.Parse(dynamicPlaceholder.Args[0]) - 1;
   
-  private async Task ProcessAnimatedImage(DynamicPlaceholder dynamicPlaceholder)
+  private async Task ProcessAnimatedImage(DynamicPlaceholder dynamicPlaceholder, bool forceProcessImages)
   {
     var outputFilenameBase = dynamicPlaceholder.Args[0];
     var outputFilename = $"a{outputFilenameBase}.avif";
     var outputPath = Path.Combine(updateRoot, "ProcessedImages", outputFilename);
-    if (File.Exists(outputPath))
+    if (File.Exists(outputPath) && !forceProcessImages)
     {
       Logger.LogDebug($"Ignored {outputFilename}, file already exists");
       return;
@@ -160,13 +165,13 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
     Logger.LogInformation($"Processed {outputFilename}");
   }
 
-  private async Task ProcessAvsFrameImage(DynamicPlaceholder dynamicPlaceholder)
+  private async Task ProcessAvsFrameImage(DynamicPlaceholder dynamicPlaceholder, bool forceProcessImages)
   {
     var outputFilenameBase = dynamicPlaceholder.Args[0];
     var outputFilename = $"v{outputFilenameBase}.png";
     Directory.CreateDirectory(Path.Combine(updateRoot, "FrameImages"));
     var pngOutputPath = Path.Combine(updateRoot, "FrameImages", outputFilename);
-    if (File.Exists(pngOutputPath))
+    if (File.Exists(pngOutputPath) && !forceProcessImages)
     {
       Logger.LogDebug($"Ignored {outputFilename}, file already exists");
       return;

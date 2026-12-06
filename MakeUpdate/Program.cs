@@ -8,8 +8,6 @@ namespace MakeUpdate;
 
 static class Program
 {
-  private const string DbRoot = "C:/projects/EOSSLPT";
-
   public static ILoggerFactory LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
     builder.AddSimpleConsole(options =>
     {
@@ -37,7 +35,6 @@ static class Program
     "UpdateName: CHANGEME\n" +
     "Directory: CHANGEME\n" +
     "Previous: CHANGEME\n" +
-    "UncommentNextUpdate: False\n" +
     "(HeadersEnd)";
 
   static void Main(string[] args)

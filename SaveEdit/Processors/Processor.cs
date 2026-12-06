@@ -9,7 +9,7 @@ public abstract class Processor
     
   }
 
-  public abstract void Save(string saveName, bool catchupExp, S32 stratum);
+  public abstract void Save(string saveName, bool catchupExp, S32 stratum, bool maxVitals);
 
-  public abstract void Restore(string saveName);
+  public abstract void Restore(string saveName, bool maxVitals);
 }

@@ -123,7 +123,7 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
 
   private static readonly List<S32> StratumLevelOffsets = [2, 2, 3, 3, 4, 6];
 
-  public override void Save(string saveName, bool catchupExp, S32 stratum)
+  public override void Save(string saveName, bool catchupExp, S32 stratum, bool maxVitals)
   {
     Directory.CreateDirectory(Path.Combine(GameConfig.SaveArchiveRoot, saveName));
     var saveFiles = Directory.GetFiles(GameConfig.CitraSaveLocation).ToList();
@@ -132,14 +132,14 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
       Path.Combine(GameConfig.SaveArchiveRoot, saveName, Path.GetFileName(sf)), 
       true));
     Logger.LogInformation($"Copied save files to backup path.");
-    WriteSaveYml(Path.Combine(GameConfig.SaveArchiveRoot, saveName), catchupExp, stratum);
+    WriteSaveYml(Path.Combine(GameConfig.SaveArchiveRoot, saveName), catchupExp, stratum, maxVitals);
     Logger.LogInformation($"Exported save to YAML.");
   }
 
-  private void WriteSaveYml(string savePath, bool adjustExp, S32 stratum)
+  private void WriteSaveYml(string savePath, bool adjustExp, S32 stratum, bool maxVitals)
   {
     var save = new SaveEO5(File.ReadAllBytes(Path.Combine(savePath, "m500_game.sav")));
-    var ymlModel = new SaveYmlModelEO5(GameConfig, save);
+    var ymlModel = new SaveYmlModelEO5(GameConfig, save, maxVitals);
     if (adjustExp)
     {
       Logger.LogInformation($"Applying catchup experience to the exported YAML.");
@@ -219,7 +219,7 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
     }
   }
 
-  public override void Restore(string saveName)
+  public override void Restore(string saveName, bool maxVitals)
   {
     // Copying .sav files to the Citra save directory.
     var savePath = Path.Combine(GameConfig.SaveArchiveRoot, saveName);
@@ -238,7 +238,7 @@ public class EO5Processor(Config gameConfig) : Processor(gameConfig)
     Logger.LogInformation($"Loaded save YAML.");
     var gameSaveFilePath = Path.Combine(GameConfig.CitraSaveLocation, "m500_game.sav");
     var save = new SaveEO5(File.ReadAllBytes(gameSaveFilePath));
-    ymlModel.ApplyToSave(GameConfig, save);
+    ymlModel.ApplyToSave(GameConfig, save, maxVitals);
     File.WriteAllBytes(gameSaveFilePath, save.GetModifiedBinaryData());
     Logger.LogInformation($"Wrote modified game save file.");
   }

@@ -32,7 +32,8 @@ public class CharacterYmlModelEO5
     S32 index,
     List<string> playerSkillNames,
     List<string> raceSkillNames,
-    List<string> equipItemNames)
+    List<string> equipItemNames,
+    bool maxVitals)
   {
     Index = index;
     Name = character.Name;
@@ -43,8 +44,16 @@ public class CharacterYmlModelEO5
     Level = character.Level;
     Exp = character.Exp;
     AvailableSp = character.AvailableSp;
-    CurrentHp = character.CurrentHp;
-    CurrentTp = character.CurrentTp;
+    if (maxVitals)
+    {
+      CurrentHp = character.StatBlocks[5].MaxHp;
+      CurrentTp = character.StatBlocks[5].MaxTp;
+    }
+    else
+    {
+      CurrentHp = character.CurrentHp;
+      CurrentTp = character.CurrentTp;
+    }
     Equipment = character.Equipment
       .Select(eq => new EquipmentYmlModelEO5(eq, equipItemNames))
       .ToList();
@@ -52,7 +61,7 @@ public class CharacterYmlModelEO5
     RaceSkillLevels = GetRaceSkillLevelsDict(character, raceSkillNames);
   }
 
-  public void ApplyToCharacter(CharacterEO5 character, List<string> equipItemNames)
+  public void ApplyToCharacter(CharacterEO5 character, List<string> equipItemNames, bool maxVitals)
   {
     character.Name = Name;
     character.ClassName = ClassName;
@@ -61,8 +70,16 @@ public class CharacterYmlModelEO5
     character.Level = (U8)Level;
     character.Exp = Exp;
     character.AvailableSp = (U8)AvailableSp;
-    character.CurrentHp = (S16)CurrentHp;
-    character.CurrentTp = (S16)CurrentTp;
+    if (maxVitals)
+    {
+      character.CurrentHp = (S16)character.StatBlocks[5].MaxHp;
+      character.CurrentTp = (S16)character.StatBlocks[5].MaxTp;
+    }
+    else
+    {
+      character.CurrentHp = (S16)CurrentHp;
+      character.CurrentTp = (S16)CurrentTp;
+    }
     character.Equipment.Clear();
     character.Equipment.AddRange(Equipment
       .Select(eqm => eqm.ToItemEO5(equipItemNames)));

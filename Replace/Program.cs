@@ -12,7 +12,7 @@ public static class Program
 {
   private const string SftpHost = "rhematic.net";
   private const string SftpUsername = "realga";
-  private const string SftpRoot = "/var/www/rhematic";
+  private const string SftpRoot = "/home/realga/docker/rhematic/content";
 
   public static ILoggerFactory LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
     builder.AddSimpleConsole(options =>
@@ -37,11 +37,19 @@ public static class Program
     Required = true
   };
 
+  static readonly Option<bool> ForceProcessImagesOption = 
+    new("--force-process-images", "-f")
+  {
+    Description = "If true, forces images to be processed even if they already exist",
+    DefaultValueFactory = _ => true 
+  };
+
   static void Main(string[] args)
   {
     RootCommand rootCommand = new("Update replacer and uploader for EOSSLPT");
     rootCommand.Options.Add(GameOption);
     rootCommand.Options.Add(UpdateNameOption);
+    rootCommand.Options.Add(ForceProcessImagesOption);
     var parseResult = rootCommand.Parse(args);
     if (parseResult == null)
     {
@@ -51,7 +59,8 @@ public static class Program
         && parseResult.GetValue(UpdateNameOption) != null)
     {
       ReplaceAndUpload(parseResult.GetValue(GameOption)!.ToUpper(),
-        parseResult.GetValue(UpdateNameOption)!);
+        parseResult.GetValue(UpdateNameOption)!,
+        parseResult.GetValue(ForceProcessImagesOption)!);
     }
     foreach (var parseError in parseResult.Errors)
     {
@@ -60,7 +69,7 @@ public static class Program
     Logger.LogInformation("Done.");
   }
 
-  static void ReplaceAndUpload(string game, string updateName)
+  static void ReplaceAndUpload(string game, string updateName, bool forceProcessImages)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameValues))
@@ -84,7 +93,7 @@ public static class Program
     update.ProcessRhematicVersion();
     var processedImagesPath = Path.Combine(gameConfig.UpdateRoot, updateName, "ProcessedImages");
     Directory.CreateDirectory(processedImagesPath);
-    var images = update.ProcessImages();
+    var images = update.ProcessImages(forceProcessImages);
     UploadUpdate(images, updateName, update.Headers.Directory, gameConfig);
   }
 

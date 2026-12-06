@@ -57,6 +57,11 @@ internal static partial class Program
     DefaultValueFactory = _ => -1
   };
 
+  private static readonly Option<bool> MaxVitalsOption = new("--max-vitals", "-v")
+  {
+    Description = "Whether to automatically set all characters' vitals (HP/TP) to their maximum values",
+  };
+
   private static void Main(string[] args)
   {
     // Not doing this breaks SJIS text on Linux.
@@ -68,6 +73,7 @@ internal static partial class Program
     rootCommand.Options.Add(NoAssumeOption);
     rootCommand.Options.Add(OverwriteOption);
     rootCommand.Options.Add(CatchupExpOption);
+    rootCommand.Options.Add(MaxVitalsOption);
     var parseResult = rootCommand.Parse(args);
     if (args.Contains("-h"))
     {
@@ -80,16 +86,26 @@ internal static partial class Program
     }
     if (parseResult.GetValue(GameOption) != null && parseResult.GetValue(SaveOption) != null)
     {
+      if (parseResult.GetValue(MaxVitalsOption))
+      {
+        Logger.LogInformation("All characters' current HP/TP will be set to their maximum values.");
+      }
       Save(parseResult.GetValue(GameOption)!.ToUpper(),
         parseResult.GetValue(SaveOption)!,
         parseResult.GetValue(NoAssumeOption),
         parseResult.GetValue(OverwriteOption),
-        parseResult.GetValue(CatchupExpOption));
+        parseResult.GetValue(CatchupExpOption),
+        parseResult.GetValue(MaxVitalsOption));
     }
     else if (parseResult.GetValue(GameOption) != null && parseResult.GetValue(RestoreOption) != null)
     {
+      if (parseResult.GetValue(MaxVitalsOption))
+      {
+        Logger.LogInformation("All characters' current HP/TP will be set to their maximum values.");
+      }
       Restore(parseResult.GetValue(GameOption)!.ToUpper(),
-        parseResult.GetValue(RestoreOption)!);
+        parseResult.GetValue(RestoreOption)!,
+        parseResult.GetValue(MaxVitalsOption)!);
     }
     else if (parseResult.GetValue(GameOption) != null)
     {
@@ -102,7 +118,7 @@ internal static partial class Program
     Logger.LogInformation("Done.");
   }
 
-  private static void Save(string game, string saveName, bool noAssume, bool overwrite, S32 catchupExp)
+  private static void Save(string game, string saveName, bool noAssume, bool overwrite, S32 catchupExp, bool maxVitals)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameValues))
@@ -138,10 +154,10 @@ internal static partial class Program
                       $"Overwriting.");
       finalSaveName = matchingSaveName;
     }
-    processor.Save(finalSaveName, catchupExp != -1, catchupExp);
+    processor.Save(finalSaveName, catchupExp != -1, catchupExp, maxVitals);
   }
 
-  private static void Restore(string game, string saveName)
+  private static void Restore(string game, string saveName, bool maxVitals)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameValues))
@@ -166,7 +182,7 @@ internal static partial class Program
       "EO5" => new EO5Processor(gameConfig),
       _     => throw new NotImplementedException()
     };
-    processor.Restore(matchingSaveName);
+    processor.Restore(matchingSaveName, maxVitals);
   }
 
   private static string ResolveSaveNameArg(Config gameConfig, string arg)

@@ -48,7 +48,7 @@ public partial class SaveYmlModelEO5
   
   public SaveYmlModelEO5() { }
 
-  public SaveYmlModelEO5(Config gameConfig, SaveEO5 save)
+  public SaveYmlModelEO5(Config gameConfig, SaveEO5 save, bool maxVitals)
   {
     LoadGameResources(gameConfig);
     // Actually processing data from the save, starting with miscellaneous non-struct data.
@@ -66,7 +66,8 @@ public partial class SaveYmlModelEO5
         cht.i, 
         PlayerSkillNames, 
         RaceSkillNames, 
-        EquipItemNames))
+        EquipItemNames,
+        maxVitals))
       .ToList();
     // Processing the save data's inventory. Currently, we only care about the main inventory, i.e. use items and
     // equip items.
@@ -101,7 +102,7 @@ public partial class SaveYmlModelEO5
       Path.Combine(gameConfig.GameDataRoot, "Skill", "raceskillnametable.tbl"));
   }
 
-  public void ApplyToSave(Config gameConfig, SaveEO5 save)
+  public void ApplyToSave(Config gameConfig, SaveEO5 save, bool maxVitals)
   {
     LoadGameResources(gameConfig);
     // Setting some isolated save data changes outside any particular structs.
@@ -110,7 +111,10 @@ public partial class SaveYmlModelEO5
     save.Hour = (U8)Hour;
     save.Minute = (U8)Minute;
     // Setting character changes.
-    Characters.ForEach(ch => ch.ApplyToCharacter(save.Characters[ch.Index], EquipItemNames));
+    Characters.ForEach(ch => ch.ApplyToCharacter(
+      save.Characters[ch.Index], 
+      EquipItemNames, 
+      maxVitals));
     // Setting inventory changes. This requires extra logic to match item names to item IDs.
     for (var i = 0; i < save.Inventory.Length; i += 1)
     {
