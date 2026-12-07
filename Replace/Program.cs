@@ -44,7 +44,7 @@ public static class Program
     DefaultValueFactory = _ => false 
   };
 
-  static void Main(string[] args)
+  static async Task Main(string[] args)
   {
     RootCommand rootCommand = new("Update replacer and uploader for EOSSLPT");
     rootCommand.Options.Add(GameOption);
@@ -58,7 +58,7 @@ public static class Program
     if (parseResult.GetValue(GameOption) != null
         && parseResult.GetValue(UpdateNameOption) != null)
     {
-      ReplaceAndUpload(parseResult.GetValue(GameOption)!.ToUpper(),
+      await ReplaceAndUpload(parseResult.GetValue(GameOption)!.ToUpper(),
         parseResult.GetValue(UpdateNameOption)!,
         parseResult.GetValue(ForceProcessImagesOption)!);
     }
@@ -69,7 +69,7 @@ public static class Program
     Logger.LogInformation("Done.");
   }
 
-  static void ReplaceAndUpload(string game, string updateName, bool forceProcessImages)
+  static async Task ReplaceAndUpload(string game, string updateName, bool forceProcessImages)
   {
     var bootConfig = BootConfig.Load();
     if (!bootConfig.TryGetValue(game, out var gameValues))
@@ -93,7 +93,7 @@ public static class Program
     update.ProcessRhematicVersion();
     var processedImagesPath = Path.Combine(gameConfig.UpdateRoot, updateName, "ProcessedImages");
     Directory.CreateDirectory(processedImagesPath);
-    var images = update.ProcessImages(forceProcessImages);
+    var images = await update.ProcessImages(forceProcessImages);
     UploadUpdate(images, updateName, update.Headers.Directory, gameConfig);
   }
 

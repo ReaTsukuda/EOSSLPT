@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using NaturalSort.Extension;
 using NeoSolve.ImageSharp.AVIF;
+using NUglify.Helpers;
 using Replace.UpdateReplacer;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
@@ -41,16 +42,31 @@ public class ImageDynamicPlaceholderProcessor3DS(string updateRoot, string avsPa
 
   private List<string> RawImagePaths;
 
-  public void ProcessImages(List<DynamicPlaceholder> dynamicPlaceholders, bool forceProcessImages)
+  public async Task ProcessImages(List<DynamicPlaceholder> dynamicPlaceholders, bool forceProcessImages)
   {
     RawImagePaths = Directory.GetFiles(Path.Combine(updateRoot, "RawImages"))
       .OrderBy(ip => ip, StringComparison.OrdinalIgnoreCase.WithNaturalSort())
       .ToList();
-    var tasks = dynamicPlaceholders
+    // Handle images that don't require FFmpeg in a parallel manner.
+    var nonFfmpegTasks = dynamicPlaceholders
       .Distinct(new DynamicPlaceholderComparer())
+      .Where(dp => dp.Type != DynamicPlaceholderTypes.AnimatedImage 
+                   && dp.Type != DynamicPlaceholderTypes.AvsFrameImage)
       .Select(dp => Task.Run(() => ProcessImage(dp, forceProcessImages)))
       .ToArray();
-    Task.WaitAll(tasks);
+    Task.WaitAll(nonFfmpegTasks);
+    // Tasks that require FFmpeg need to be handled sequentially. Submitting them all at once can and will
+    // saturate the system's RAM due to how big these stupid AviSynth scripts get, which will result in
+    // either a deadlock or a bunch of random programs being killed.
+    var ffmpegTasks = dynamicPlaceholders
+      .Distinct(new DynamicPlaceholderComparer())
+      .Where(dp => dp.Type is DynamicPlaceholderTypes.AnimatedImage
+        or DynamicPlaceholderTypes.AvsFrameImage)
+      .ToList();
+    foreach (var task in ffmpegTasks)
+    {
+      await ProcessImage(task, forceProcessImages);
+    }
   }
 
   private async Task ProcessImage(DynamicPlaceholder dynamicPlaceholder, bool forceProcessImages)

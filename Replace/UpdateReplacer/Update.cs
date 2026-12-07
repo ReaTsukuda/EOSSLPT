@@ -485,10 +485,10 @@ public partial class Update
     return !line.StartsWith("<li") && !line.StartsWith("</li");
   }
 
-  public List<string> ProcessImages(bool forceProcessImages)
+  public async Task<List<string>> ProcessImages(bool forceProcessImages)
   {
     Logger.LogInformation("Processing images.");
-    ImageDpProcessor.ProcessImages(ImagePlaceholders, forceProcessImages);
+    await ImageDpProcessor.ProcessImages(ImagePlaceholders, forceProcessImages);
     Logger.LogInformation("Finished processing images.");
     return ImageDpProcessor.ProcessedImages;
   }
