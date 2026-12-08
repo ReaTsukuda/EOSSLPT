@@ -5,14 +5,22 @@ using Newtonsoft.Json;
 using Renci.SshNet;
 using Replace.UpdateReplacer;
 using Shared;
+using System.Formats.Tar;
+using NUglify.Helpers;
 
 namespace Replace;
 
 public static class Program
 {
-  private const string SftpHost = "ranger";
-  private const string SftpUsername = "realga";
+  private const string Host = "ranger";
+  private const string Username = "realga";
   private const string SftpRoot = "/home/realga/docker/rhematic/content";
+  private const string SshKeyPassphraseEnvVarKey = "SSH_KEY_PASSPHRASE";
+
+  /// <summary>
+  /// The threshold for handling uploads through a tarball rather than uploading each file individually.
+  /// </summary>
+  private const S32 TarballThreshold = 2;
 
   public static ILoggerFactory LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
     builder.AddSimpleConsole(options =>
@@ -22,8 +30,6 @@ public static class Program
     }));
 
   private static ILogger Logger = LoggerFactory.CreateLogger("Replace.Program");
-
-  private const string SshKeyPassphraseEnvVarKey = "SSH_KEY_PASSPHRASE";
 
   static readonly Option<string> GameOption = new("--game", "-g")
   {
@@ -37,12 +43,12 @@ public static class Program
     Required = true
   };
 
-  static readonly Option<bool> ForceProcessImagesOption = 
+  static readonly Option<bool> ForceProcessImagesOption =
     new("--force-process-images", "-f")
-  {
-    Description = "If true, forces images to be processed even if they already exist",
-    DefaultValueFactory = _ => false 
-  };
+    {
+      Description = "If true, forces images to be processed even if they already exist",
+      DefaultValueFactory = _ => false
+    };
 
   static async Task Main(string[] args)
   {
@@ -106,8 +112,8 @@ public static class Program
   }
 
   static void UploadUpdate(
-    IEnumerable<string> imagesToUpload, 
-    string updateName, 
+    IEnumerable<string> imagesToUpload,
+    string updateName,
     string updateDirectory,
     Config gameConfig,
     bool uploadImages = true)
@@ -119,29 +125,68 @@ public static class Program
     }
     var keyPassphrase = Environment.GetEnvironmentVariable(SshKeyPassphraseEnvVarKey);
     var privateKey = new PrivateKeyFile(gameConfig.SshKeyPath, keyPassphrase);
-    var client = new SftpClient(SftpHost, SftpUsername, privateKey);
+    var client = new SftpClient(Host, Username, privateKey);
     client.Connect();
     Logger.LogInformation("Connected to rhematic.");
-    if (!client.Exists(Path.Combine($"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}")))
+    var remoteUpdateDirectory = $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}";
+    if (!client.Exists(remoteUpdateDirectory))
     {
       Logger.LogInformation($"Remote directory {updateDirectory} does not exist. Will create it.");
-      client.CreateDirectory($"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}");
-      client.CreateDirectory($"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/img");
+      client.CreateDirectory(remoteUpdateDirectory);
+      client.CreateDirectory(Path.Combine(remoteUpdateDirectory, "img"));
     }
-    client.UploadFile(new FileStream(Path.Combine(gameConfig.UpdateRoot, updateName, "index.html"), FileMode.Open),
-      $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/index.html");
-    Logger.LogInformation("Uploaded update text.");
-    Logger.LogInformation($"Uploading {imagesToUploadList.Count} images.");
-    if (uploadImages)
+    if (imagesToUploadList.Count >= TarballThreshold)
     {
-      foreach (var file in imagesToUploadList)
+      Logger.LogInformation($"Using tarball upload.");
+      var tarballPath = CreateUpdateTarball(imagesToUploadList, updateName, gameConfig);
+      using var tarballStream = new FileStream(tarballPath, FileMode.Open);
+      var remoteTarballPath = Path.Combine(remoteUpdateDirectory, "Temp.tar");
+      client.UploadFile(tarballStream, remoteTarballPath);
+      var sshClient = new SshClient(Host, Username, privateKey);
+      sshClient.Connect();
+      sshClient.RunCommand($"tar -xf {remoteTarballPath} -C {remoteUpdateDirectory}");
+      sshClient.RunCommand($"rm {remoteTarballPath}");
+      tarballStream.Close();
+      File.Delete(tarballPath);
+      Logger.LogInformation($"Tarball uploaded and unpacked.");
+      sshClient.Disconnect();
+    }
+    else
+    {
+      Logger.LogInformation("Using individual file upload.");
+      client.UploadFile(
+        new FileStream(Path.Combine(gameConfig.UpdateRoot, updateName, "index.html"), FileMode.Open),
+        $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/index.html");
+      Logger.LogInformation("Uploaded update text.");
+      Logger.LogInformation($"Uploading {imagesToUploadList.Count} images.");
+      if (uploadImages)
       {
-        client.UploadFile(
-          new FileStream(file, FileMode.Open), 
-          $"{SftpRoot}/{gameConfig.RhematicSubdirectory}/{updateDirectory}/img/{Path.GetFileName(file)}");
+        foreach (var file in imagesToUploadList)
+        {
+          client.UploadFile(
+            new FileStream(file, FileMode.Open),
+            Path.Combine(remoteUpdateDirectory, "img", Path.GetFileName(file)));
+        }
       }
+      Logger.LogInformation("Uploaded images.");
     }
     client.Disconnect();
-    Logger.LogInformation("Uploaded all new images.");
+  }
+
+  static string CreateUpdateTarball(
+    IEnumerable<string> imagesToUpload,
+    string updateName,
+    Config gameConfig)
+  {
+    var updateDir = Path.Combine(gameConfig.UpdateRoot, updateName);
+    var outPath = Path.Combine(updateDir, "Temp.tar");
+    // var tarStream = new MemoryStream();
+    var tarStream = new FileStream(outPath, FileMode.Create);
+    var tarball = new TarWriter(tarStream);
+    tarball.WriteEntry(Path.Combine(updateDir, "index.html"), "index.html");
+    imagesToUpload.ForEach(imgPath => tarball.WriteEntry(
+      imgPath,
+      $"img/{Path.GetFileName(imgPath)}"));
+    return outPath;
   }
 }
