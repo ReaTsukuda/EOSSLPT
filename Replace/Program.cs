@@ -10,7 +10,7 @@ namespace Replace;
 
 public static class Program
 {
-  private const string SftpHost = "rhematic.net";
+  private const string SftpHost = "ranger";
   private const string SftpUsername = "realga";
   private const string SftpRoot = "/home/realga/docker/rhematic/content";
 
